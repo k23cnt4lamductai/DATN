@@ -1,4 +1,6 @@
 from django.contrib import admin
+
+from core import admin_widgets  # noqa: F401  (đổi ô chọn ngày giờ cho mọi trang admin, phải nhập trước)
 from django.contrib.admin import helpers
 from django.db.models import Avg, Count, F, Q
 from django.template.response import TemplateResponse

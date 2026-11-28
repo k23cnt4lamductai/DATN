@@ -24,6 +24,7 @@ JAZZMIN_SETTINGS = {
 
     # --- Menu bên cạnh ---
     "show_sidebar": True,
+    "hide_models": ["auth.group"],        # quyền đã gộp vào mục Vai trò của người dùng
     "navigation_expanded": True,
     "order_with_respect_to": [
         "orders", "orders.order", "orders.coupon", "orders.orderitem",

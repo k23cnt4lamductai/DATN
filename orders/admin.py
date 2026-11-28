@@ -2,6 +2,7 @@ from datetime import date
 from urllib.parse import urlencode
 
 from django.contrib import admin
+from django.utils import timezone
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.paginator import Paginator
 from django.http import HttpResponseNotAllowed
@@ -230,7 +231,7 @@ class OrderAdmin(admin.ModelAdmin):
 
 @admin.register(Coupon)
 class CouponAdmin(admin.ModelAdmin):
-    list_display = ("code", "muc_giam", "min_order", "luot_dung", "ends_at", "is_active")
+    list_display = ("code", "muc_giam", "don_toi_thieu", "luot_dung", "het_han", "is_active")
     list_editable = ("is_active",)
     list_filter = ("kind", "is_active")
     search_fields = ("code", "description")
@@ -244,6 +245,14 @@ class CouponAdmin(admin.ModelAdmin):
                 text += f" (tối đa {vnd(obj.max_discount)})"
             return text
         return vnd(obj.value)
+
+    @admin.display(description="Đơn tối thiểu", ordering="min_order")
+    def don_toi_thieu(self, obj):
+        return vnd(obj.min_order) if obj.min_order else "Không"
+
+    @admin.display(description="Hết hạn", ordering="ends_at")
+    def het_han(self, obj):
+        return timezone.localtime(obj.ends_at).strftime("%d/%m/%Y") if obj.ends_at else "Không giới hạn"
 
     @admin.display(description="Lượt dùng")
     def luot_dung(self, obj):

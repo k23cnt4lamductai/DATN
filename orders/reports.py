@@ -5,6 +5,9 @@ from django.utils import timezone
 
 from .models import Order, OrderItem
 
+# Khách chi tiêu từ mức này trở lên (không tính đơn hủy) được gắn nhãn VIP ở trang Khách hàng
+VIP_SPENT = 1_000_000
+
 
 def day_range(day):
     """[00:00 của ngày đó, 00:00 ngày hôm sau) theo múi giờ của project.
@@ -141,7 +144,7 @@ def build_customers(query=""):
             "address": getattr(profile, "address", "") or "",
             "joined": user.date_joined,
             "orders": 0, "cancelled": 0, "spent": 0, "last": None,
-            "is_staff": user.is_staff,
+            "is_staff": user.is_staff, "is_superuser": user.is_superuser,
         }
 
     orders = Order.objects.order_by("created_at").values_list(
@@ -158,7 +161,7 @@ def build_customers(query=""):
                     "kind": "guest", "user_id": None, "name": full_name, "email": "",
                     "username": "", "address": address, "joined": None,
                     "phone": phone, "orders": 0, "cancelled": 0, "spent": 0, "last": None,
-                    "is_staff": False,
+                    "is_staff": False, "is_superuser": False,
                 }
         row = rows[key]
         row["phone"] = phone                       # số điện thoại ở đơn gần nhất
@@ -176,6 +179,7 @@ def build_customers(query=""):
     result = list(rows.values())
     for r in result:
         r["avg"] = r["spent"] / r["orders"] if r["orders"] else 0
+        r["vip"] = r["kind"] == "member" and not r["is_staff"] and r["spent"] >= VIP_SPENT
     if query:
         q = query.strip().lower()
         result = [r for r in result if q in r["name"].lower() or q in r["phone"]

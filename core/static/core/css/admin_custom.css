@@ -263,3 +263,17 @@ body.dark-mode .card-header .card-title, body.dark-mode .card-header h3, body.da
 
 /* Bỏ nút "Bản ghi nhớ" (lịch sử) ít dùng */
 a[href$="/history/"] { display: none !important; }
+
+/* Đường dẫn (breadcrumb) góc phải: chỉ giữ ở trang thêm / sửa / xóa để quay lại danh sách.
+   Các trang còn lại đã có menu bên trái đánh dấu vị trí nên ẩn cho gọn và đồng nhất. */
+body:not(.change-form):not(.delete-confirmation) .app-content-header .breadcrumb { display: none !important; }
+/* Bỏ mục tên nhóm ở giữa vì hay trùng tên ("Đơn hàng / Đơn hàng") */
+.app-content-header .breadcrumb .breadcrumb-item:nth-child(2) { display: none; }
+
+/* Ô chọn ngày / giờ của trình duyệt (thay bảng lịch cũ của Django) */
+input[type="date"], input[type="datetime-local"] {
+    padding: .45rem .75rem; border: 1px solid var(--line); border-radius: 3px; background: #fff; color: #3d2b22;
+    min-width: 230px; font: inherit;
+}
+input[type="date"]:focus, input[type="datetime-local"]:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px rgba(123, 69, 49, .15); }
+body.dark-mode input[type="date"], body.dark-mode input[type="datetime-local"] { background: #211a15; color: #f1e8df; border-color: #3e322a; color-scheme: dark; }

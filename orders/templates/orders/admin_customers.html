@@ -29,6 +29,7 @@
     .cu-tag { display: inline-block; font-size: .72rem; font-weight: 600; padding: 2px 10px; border-radius: 999px; white-space: nowrap; }
     .cu-member { background: #eaf7ef; color: #1f6b41; }
     .cu-guest { background: #fff6e0; color: #8a5a00; }
+    .cu-vip { background: #f6e7bd; color: #6b4a00; margin-left: 4px; }
     .cu-staff { background: #f0eafc; color: #5b3aa6; margin-left: 4px; }
     .cu-spent { font-weight: 700; color: var(--cu-brand); }
     .cu-pager { display: flex; gap: 8px; align-items: center; margin-top: 14px; color: var(--cu-muted); }
@@ -65,7 +66,8 @@
                                 <td><strong>{{ r.name }}</strong>{% if r.username %}<br><span class="cu-muted">@{{ r.username }}</span>{% endif %}</td>
                                 <td>
                                     {% if r.kind == "member" %}<span class="cu-tag cu-member">Thành viên</span>{% else %}<span class="cu-tag cu-guest">Vãng lai</span>{% endif %}
-                                    {% if r.is_staff %}<span class="cu-tag cu-staff">Quản trị</span>{% endif %}
+                                    {% if r.is_superuser %}<span class="cu-tag cu-staff">Quản trị viên</span>{% elif r.is_staff %}<span class="cu-tag cu-staff">Nhân viên</span>{% endif %}
+                                    {% if r.vip %}<span class="cu-tag cu-vip">★ VIP</span>{% endif %}
                                 </td>
                                 <td>
                                     {% if r.phone %}{{ r.phone }}{% else %}<span class="cu-muted">Chưa có SĐT</span>{% endif %}
