@@ -3,10 +3,9 @@ from datetime import datetime, time, timedelta
 
 from django.utils import timezone
 
-from .models import Order, OrderItem
+from core.vip import info_for_spent
 
-# Khách chi tiêu từ mức này trở lên (không tính đơn hủy) được gắn nhãn VIP ở trang Khách hàng
-VIP_SPENT = 1_000_000
+from .models import Order, OrderItem
 
 
 def day_range(day):
@@ -174,12 +173,14 @@ def build_customers(query=""):
         else:
             row["orders"] += 1
             row["spent"] += total
+            row["last_valid"] = created              # đơn chưa hủy gần nhất (để tính hạ bậc VIP)
         row["last"] = created
 
     result = list(rows.values())
     for r in result:
         r["avg"] = r["spent"] / r["orders"] if r["orders"] else 0
-        r["vip"] = r["kind"] == "member" and not r["is_staff"] and r["spent"] >= VIP_SPENT
+        member = r["kind"] == "member" and not r["is_staff"]
+        r["vip_level"] = info_for_spent(r["spent"], r.get("last_valid"))["level"] if member else 0
     if query:
         q = query.strip().lower()
         result = [r for r in result if q in r["name"].lower() or q in r["phone"]

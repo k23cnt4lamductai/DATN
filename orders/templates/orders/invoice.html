@@ -68,6 +68,7 @@
         </tbody>
         <tfoot>
             {% if order.discount %}<tr><td colspan="4" class="num">Giảm giá ({{ order.coupon_code }})</td><td class="num">−{{ order.discount|vnd }}</td></tr>{% endif %}
+            {% if order.vip_discount %}<tr><td colspan="4" class="num">Ưu đãi VIP {{ order.vip_level }}</td><td class="num">−{{ order.vip_discount|vnd }}</td></tr>{% endif %}
             <tr><td colspan="4" class="num">Tổng cộng</td><td class="num">{{ order.total|vnd }}</td></tr>
         </tfoot>
     </table>

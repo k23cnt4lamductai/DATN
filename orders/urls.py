@@ -12,5 +12,6 @@ urlpatterns = [
     path("ma-giam-gia/ap-dung/", views.coupon_apply, name="coupon_apply"),
     path("ma-giam-gia/bo/", views.coupon_remove, name="coupon_remove"),
     path("dat-hang/", views.checkout, name="checkout"),
+    path("dat-banh-theo-yeu-cau/", views.custom_request, name="custom_request"),
     path("dat-hang/thanh-cong/", views.order_success, name="success"),
 ]

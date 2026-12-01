@@ -65,6 +65,12 @@
                         <span>−{{ discount|vnd }}</span>
                     </div>
                 {% endif %}
+                {% if vip_discount %}
+                    <div class="summary-row discount-row">
+                        <span>Ưu đãi VIP {{ vip.level }} (−{{ vip.discount }}%)</span>
+                        <span>−{{ vip_discount|vnd }}</span>
+                    </div>
+                {% endif %}
                 <div class="summary-row total">
                     <span>Tổng cộng</span>
                     <strong>{{ final_total|vnd }}</strong>

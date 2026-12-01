@@ -4,6 +4,7 @@ from django.shortcuts import render
 from stores.models import Branch
 
 from .policies import POLICIES
+from .vip import TIERS, vip_info
 
 
 def about(request):
@@ -21,3 +22,8 @@ def policy(request, slug):
         raise Http404
     links = [(k, v["title"]) for k, v in POLICIES.items()]
     return render(request, "core/policy.html", {"page": page, "slug": slug, "links": links})
+
+
+def vip(request):
+    info = vip_info(request.user) if request.user.is_authenticated else None
+    return render(request, "core/vip.html", {"tiers": TIERS, "info": info})

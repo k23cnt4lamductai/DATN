@@ -45,6 +45,8 @@ class Order(models.Model):
                                 help_text="Số tiền khách phải trả (đã trừ giảm giá).")
     coupon_code = models.CharField("Mã giảm giá", max_length=30, blank=True, default="")
     discount = models.DecimalField("Giảm giá (VNĐ)", max_digits=12, decimal_places=0, default=0)
+    vip_level = models.PositiveSmallIntegerField("Hạng VIP lúc đặt", default=0)
+    vip_discount = models.DecimalField("Ưu đãi VIP (VNĐ)", max_digits=12, decimal_places=0, default=0)
     is_paid = models.BooleanField("Đã thanh toán", default=False,
                                   help_text="Tick khi đã nhận được tiền chuyển khoản.")
 
@@ -63,7 +65,7 @@ class Order(models.Model):
 
     def recalculate_total(self):
         items_total = sum(item.subtotal for item in self.items.all())
-        self.total = max(items_total - self.discount, 0)
+        self.total = max(items_total - self.discount - self.vip_discount, 0)
         self.save(update_fields=["total", "updated_at"])
 
     # ---------- Tồn kho theo trạng thái đơn ----------
@@ -217,3 +219,43 @@ class Coupon(models.Model):
 
     def __str__(self):
         return self.code
+
+
+class CustomRequest(models.Model):
+    """Yêu cầu đặt bánh theo sở thích (đặc quyền khách VIP 3 trở lên)."""
+
+    class Status(models.TextChoices):
+        NEW = "new", "Mới gửi"
+        REVIEWING = "reviewing", "Đang tư vấn"
+        QUOTED = "quoted", "Đã báo giá"
+        ACCEPTED = "accepted", "Khách đồng ý"
+        DONE = "done", "Hoàn thành"
+        REJECTED = "rejected", "Từ chối"
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                             related_name="custom_requests", verbose_name="Khách hàng")
+    vip_level = models.PositiveSmallIntegerField("Hạng VIP lúc gửi", default=0)
+    occasion = models.CharField("Dịp / mục đích", max_length=100)
+    category = models.ForeignKey("products.Category", on_delete=models.SET_NULL, null=True, blank=True,
+                                 related_name="+", verbose_name="Loại bánh")
+    servings = models.PositiveSmallIntegerField("Số người ăn", default=4)
+    needed_date = models.DateField("Ngày cần nhận")
+    budget = models.PositiveIntegerField("Ngân sách dự kiến (VNĐ)", null=True, blank=True)
+    flavors = models.TextField("Hương vị và nguyên liệu mong muốn")
+    allergies = models.CharField("Dị ứng / kiêng", max_length=200, blank=True)
+    message_text = models.CharField("Chữ viết trên bánh", max_length=100, blank=True)
+    design_notes = models.TextField("Kiểu dáng, màu sắc, trang trí", blank=True)
+    contact_phone = models.CharField("Số điện thoại liên hệ", max_length=20)
+    status = models.CharField("Trạng thái", max_length=10, choices=Status.choices, default=Status.NEW)
+    quote_price = models.PositiveIntegerField("Giá báo cho khách (VNĐ)", null=True, blank=True)
+    shop_reply = models.TextField("Phản hồi của cửa hàng (khách sẽ thấy)", blank=True)
+    created_at = models.DateTimeField("Ngày gửi", auto_now_add=True)
+    updated_at = models.DateTimeField("Cập nhật", auto_now=True)
+
+    class Meta:
+        verbose_name = "Yêu cầu bánh theo sở thích"
+        verbose_name_plural = "Yêu cầu bánh theo sở thích"
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"#{self.pk} {self.occasion}"

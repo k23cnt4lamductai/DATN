@@ -21,6 +21,9 @@
             {% if order.discount %}
                 <div class="summary-row discount-row"><span>Mã {{ order.coupon_code }}</span><span>−{{ order.discount|vnd }}</span></div>
             {% endif %}
+            {% if order.vip_discount %}
+                <div class="summary-row discount-row"><span>Ưu đãi VIP {{ order.vip_level }}</span><span>−{{ order.vip_discount|vnd }}</span></div>
+            {% endif %}
             <div class="summary-row total">
                 <span>Tổng cộng</span>
                 <strong>{{ order.total|vnd }}</strong>

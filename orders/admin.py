@@ -15,7 +15,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 
 from core.templatetags.vnd import vnd
 
-from .models import Coupon, Order, OrderItem
+from .models import Coupon, CustomRequest, Order, OrderItem
 from .reports import build_customers, build_day_report, build_history
 
 S = Order.Status
@@ -170,6 +170,12 @@ class OrderAdmin(admin.ModelAdmin):
 
         q = request.GET.get("q", "").strip()
         rows = build_customers(q)
+        vip = request.GET.get("vip", "")
+        vip_counts = {n: sum(1 for r in rows if r["vip_level"] == n) for n in range(1, 6)}
+        if vip == "any":
+            rows = [r for r in rows if r["vip_level"]]
+        elif vip in ("1", "2", "3", "4", "5"):
+            rows = [r for r in rows if r["vip_level"] == int(vip)]
         page = Paginator(rows, 20).get_page(request.GET.get("page"))
         changelist = reverse("admin:orders_order_changelist")
         for row in page.object_list:
@@ -183,6 +189,9 @@ class OrderAdmin(admin.ModelAdmin):
             "title": "Khách hàng",
             "opts": self.model._meta,
             "q": q,
+            "vip": vip,
+            "vip_counts": vip_counts,
+            "vip_levels": range(1, 6),
             "page": page,
             "total_customers": len(rows),
             "members": sum(1 for r in rows if r["kind"] == "member"),
@@ -227,6 +236,56 @@ class OrderAdmin(admin.ModelAdmin):
         ):
             target = reverse("admin:orders_order_changelist")
         return redirect(target)
+
+
+@admin.register(CustomRequest)
+class CustomRequestAdmin(admin.ModelAdmin):
+    """Mục tiếp nhận yêu cầu bánh theo sở thích của khách VIP 3+."""
+    list_display = ("id", "khach", "hang_vip", "occasion", "ngay_can", "ngan_sach", "bao_gia", "status", "ngay_gui")
+    list_display_links = ("id", "khach")
+    list_editable = ("status",)
+    list_filter = ("status", "vip_level", "category")
+    search_fields = ("user__username", "user__first_name", "user__last_name", "occasion", "flavors", "contact_phone")
+    list_select_related = ("user", "category")
+    list_per_page = 20
+    fieldsets = (
+        ("Khách hàng", {"fields": (("user", "vip_level"), "contact_phone")}),
+        ("Yêu cầu của khách", {"fields": (
+            ("occasion", "category"), ("servings", "needed_date", "budget"),
+            "flavors", "allergies", "message_text", "design_notes")}),
+        ("Xử lý của cửa hàng", {"fields": ("status", "quote_price", "shop_reply")}),
+        ("Thời gian", {"fields": (("created_at", "updated_at"),)}),
+    )
+
+    def get_readonly_fields(self, request, obj=None):
+        base = ("created_at", "updated_at")
+        return base + ("user", "vip_level") if obj else base
+
+    @admin.display(description="Khách hàng", ordering="user__first_name")
+    def khach(self, obj):
+        return obj.user.get_full_name() or obj.user.get_username()
+
+    @admin.display(description="Hạng", ordering="vip_level")
+    def hang_vip(self, obj):
+        return format_html(
+            '<span style="background:#f3e6c8;color:#5c2f1f;padding:2px 10px;border-radius:3px;font-size:.72rem;'
+            'font-weight:600;white-space:nowrap;">★ VIP {}</span>', obj.vip_level)
+
+    @admin.display(description="Cần nhận", ordering="needed_date")
+    def ngay_can(self, obj):
+        return obj.needed_date.strftime("%d/%m/%Y")
+
+    @admin.display(description="Ngân sách", ordering="budget")
+    def ngan_sach(self, obj):
+        return vnd(obj.budget) if obj.budget else "—"
+
+    @admin.display(description="Giá báo", ordering="quote_price")
+    def bao_gia(self, obj):
+        return vnd(obj.quote_price) if obj.quote_price else "Chưa báo"
+
+    @admin.display(description="Ngày gửi", ordering="created_at")
+    def ngay_gui(self, obj):
+        return timezone.localtime(obj.created_at).strftime("%d/%m/%Y")
 
 
 @admin.register(Coupon)

@@ -72,3 +72,26 @@ def wishlist_ids(context):
         cached = set(Wishlist.objects.filter(user=request.user).values_list("product_id", flat=True))
         request._wishlist_ids = cached
     return cached
+
+
+@register.filter
+def get_item(mapping, key):
+    """Lấy giá trị theo khóa trong dict: {{ dict|get_item:key }}"""
+    try:
+        return mapping.get(key, 0)
+    except AttributeError:
+        return 0
+
+
+@register.simple_tag(takes_context=True)
+def vip_badge(context):
+    """Thông tin hạng VIP của khách đang đăng nhập (chỉ tính 1 lần mỗi request)."""
+    request = context.get("request")
+    if request is None or not request.user.is_authenticated:
+        return None
+    cached = getattr(request, "_vip_info", None)
+    if cached is None:
+        from core.vip import vip_info
+        cached = vip_info(request.user)
+        request._vip_info = cached
+    return cached

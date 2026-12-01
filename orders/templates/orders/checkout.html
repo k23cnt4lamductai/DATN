@@ -44,9 +44,14 @@
                     <span>{{ item.subtotal|vnd }}</span>
                 </div>
             {% endfor %}
-            {% if coupon %}
+            {% if coupon or vip_discount %}
                 <div class="summary-row"><span>Tạm tính</span><span>{{ total|vnd }}</span></div>
+            {% endif %}
+            {% if coupon %}
                 <div class="summary-row discount-row"><span>Mã {{ coupon.code }}</span><span>−{{ discount|vnd }}</span></div>
+            {% endif %}
+            {% if vip_discount %}
+                <div class="summary-row discount-row"><span>Ưu đãi VIP {{ vip.level }} (−{{ vip.discount }}%)</span><span>−{{ vip_discount|vnd }}</span></div>
             {% endif %}
             <div class="summary-row total">
                 <span>Tổng cộng</span>

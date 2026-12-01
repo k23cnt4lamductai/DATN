@@ -1,0 +1,58 @@
+{% extends "core/base.html" %}
+{% load vnd %}
+
+{% block title %}Hạng VIP và ưu đãi – Tài Bakery{% endblock %}
+
+{% block content %}
+<main class="container page">
+    <div class="page-hero">
+        <h1>Hạng VIP – ưu đãi tăng dần theo mỗi chiếc bánh bạn chọn</h1>
+        <p>Chi tiêu đủ 1 triệu là VIP 1, 2 triệu là VIP 2, cứ thế tăng đến VIP 5. Hạng càng cao, quyền lợi càng lớn.</p>
+    </div>
+
+    {% if info %}
+    <section class="vip-me">
+        <div class="vip-me-head">
+            <span class="vip-badge lv{{ info.level }}">{% if info.level %}★ VIP {{ info.level }}{% else %}Chưa có hạng{% endif %}</span>
+            <span>Tổng chi tiêu: <strong>{{ info.spent|vnd }}</strong></span>
+        </div>
+        <div class="vip-bar"><span style="width: {{ info.progress }}%"></span></div>
+        {% if info.next %}
+            <p class="muted">Còn <strong>{{ info.remaining|vnd }}</strong> chi tiêu nữa để đạt <strong>{{ info.next.name }}</strong>.</p>
+        {% else %}
+            <p class="muted">Tổng chi tiêu của bạn đã đạt hạng cao nhất. Cảm ơn bạn đã đồng hành cùng Tài Bakery!</p>
+        {% endif %}
+        {% if info.drops %}
+            <p class="vip-warn">Theo chi tiêu bạn đã đạt <strong>VIP {{ info.earned }}</strong>, nhưng đã {{ info.idle_days }} ngày chưa mua hàng nên hạng bị hạ {{ info.drops }} bậc. Mua hàng để khôi phục hạng.</p>
+        {% elif info.level and info.next_drop_at %}
+            <p class="vip-note">Hạng có hiệu lực đến <strong>{{ info.next_drop_at|date:"d/m/Y" }}</strong> (còn {{ info.days_left }} ngày). Mua hàng trước ngày này để giữ hạng, nếu không sẽ hạ xuống {% if info.drop_to %}<strong>VIP {{ info.drop_to }}</strong>{% else %}không còn hạng{% endif %}.</p>
+        {% endif %}
+    </section>
+        {% if info.can_custom %}
+            <p style="text-align:center;"><a class="btn" href="{% url 'orders:custom_request' %}">Đặt bánh theo sở thích</a></p>
+        {% endif %}
+    {% else %}
+        <p class="muted" style="text-align:center;">Hãy <a href="{% url 'accounts:login' %}?next={{ request.path }}">đăng nhập</a> để xem hạng của bạn.</p>
+    {% endif %}
+
+    <div class="vip-grid">
+        {% for t in tiers %}
+            <article class="vip-card lv{{ t.level }}{% if info and info.level == t.level %} current{% endif %}">
+                <h3>★ {{ t.name }}</h3>
+                <p class="vip-min">Từ {{ t.min_spent|vnd }}</p>
+                <ul>{% for p in t.perks %}<li>{{ p }}</li>{% endfor %}</ul>
+            </article>
+        {% endfor %}
+    </div>
+    <section class="vip-rules">
+        <h2>Cách giữ hạng</h2>
+        <ul>
+            <li>Tổng chi tiêu được tính trên các đơn hàng chưa hủy.</li>
+            <li>Hạng có hiệu lực <strong>1 tháng</strong> kể từ lần mua hàng gần nhất. Trong tháng đó bạn mua thêm sản phẩm thì hạng được giữ nguyên.</li>
+            <li>Nếu cả tháng không mua thêm, hạng bị <strong>hạ 1 bậc</strong>. Mỗi tháng tiếp theo không mua thì hạ thêm 1 bậc nữa.</li>
+            <li>Khi mua hàng trở lại, hạng được tính lại theo tổng chi tiêu của bạn.</li>
+            <li>Ưu đãi giảm giá được cộng thêm với mã giảm giá (nếu có). Đặc quyền đặt bánh theo sở thích dành cho khách từ VIP 3.</li>
+        </ul>
+    </section>
+</main>
+{% endblock %}

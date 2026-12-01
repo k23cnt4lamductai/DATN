@@ -27,10 +27,10 @@ JAZZMIN_SETTINGS = {
     "hide_models": ["auth.group"],        # quyền đã gộp vào mục Vai trò của người dùng
     "navigation_expanded": True,
     "order_with_respect_to": [
-        "orders", "orders.order", "orders.coupon", "orders.orderitem",
+        "orders", "orders.order", "orders.customrequest", "orders.coupon", "orders.orderitem",
         "products", "products.product", "products.category", "products.review", "products.ingredient",
         "stores", "stores.branch",
-        "content", "content.article", "content.subscriber", "content.jobposting", "content.jobapplication",
+        "content", "content.article", "content.jobposting", "content.jobapplication",
         "auth",
     ],
     "icons": {
@@ -41,6 +41,7 @@ JAZZMIN_SETTINGS = {
         "orders.order": "fas fa-receipt",
         "orders.orderitem": "fas fa-list",
         "orders.coupon": "fas fa-ticket-alt",
+        "orders.customrequest": "fas fa-gem",
         "products": "fas fa-birthday-cake",
         "products.product": "fas fa-birthday-cake",
         "products.category": "fas fa-tags",
@@ -50,7 +51,6 @@ JAZZMIN_SETTINGS = {
         "stores.branch": "fas fa-store",
         "content": "fas fa-newspaper",
         "content.article": "fas fa-newspaper",
-        "content.subscriber": "fas fa-envelope-open-text",
         "content.jobposting": "fas fa-briefcase",
         "content.jobapplication": "fas fa-file-signature",
     },
