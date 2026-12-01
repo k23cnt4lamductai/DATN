@@ -167,8 +167,60 @@
         });
     }
 
+    /* ---------- Menu bên trái: giữ vị trí cuộn, tự cuộn tới mục đang xem, phản hồi ngay khi bấm ---------- */
+    var SCROLL_KEY = "bn-sidebar-scroll";
+
+    function sidebarBox() {
+        return document.querySelector("#jazzy-sidebar .sidebar-wrapper") ||
+               document.querySelector(".app-sidebar .sidebar-wrapper") ||
+               document.querySelector(".main-sidebar .sidebar");
+    }
+
+    function initSidebarScroll() {
+        var box = sidebarBox();
+        if (!box) { return; }
+
+        function saveScroll() {
+            try { sessionStorage.setItem(SCROLL_KEY, String(box.scrollTop)); } catch (e) {}
+        }
+        function restoreScroll() {
+            var v = null;
+            try { v = sessionStorage.getItem(SCROLL_KEY); } catch (e) {}
+            if (v !== null) { box.scrollTop = parseInt(v, 10) || 0; }
+        }
+        // nếu mục đang xem nằm ngoài vùng nhìn thấy thì cuộn menu tới đó
+        function showActive() {
+            var link = box.querySelector(".nav-link.active");
+            if (!link) { return; }
+            var b = box.getBoundingClientRect(), l = link.getBoundingClientRect();
+            if (l.top < b.top + 40 || l.bottom > b.bottom - 40) {
+                box.scrollTop += (l.top - b.top) - box.clientHeight / 2 + l.height / 2;
+            }
+        }
+
+        restoreScroll();
+        window.addEventListener("load", function () { restoreScroll(); setTimeout(showActive, 120); });
+        setTimeout(showActive, 250);                         // chờ Jazzmin đánh dấu mục đang xem
+        box.addEventListener("scroll", saveScroll, { passive: true });
+        window.addEventListener("pagehide", saveScroll);
+        window.addEventListener("pageshow", function () { document.body.classList.remove("bn-navigating"); });
+
+        box.addEventListener("click", function (e) {
+            var a = e.target && e.target.closest ? e.target.closest("a.nav-link[href]") : null;
+            if (!a) { return; }
+            var href = a.getAttribute("href") || "";
+            if (!href || href.charAt(0) === "#" || a.target === "_blank" || e.ctrlKey || e.metaKey || e.shiftKey || e.button) { return; }
+            saveScroll();
+            // phản hồi ngay: tô sáng mục vừa bấm, làm mờ nội dung trong lúc trang mới tải
+            Array.prototype.forEach.call(box.querySelectorAll(".nav-link.active"), function (x) { x.classList.remove("active"); });
+            a.classList.add("active");
+            document.body.classList.add("bn-navigating");
+        });
+    }
+
     function init() {
         initSidebarMemory();
+        initSidebarScroll();
         initThemeToggle();
         initPostButtons();
         translateTexts();
