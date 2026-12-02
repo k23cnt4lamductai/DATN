@@ -52,7 +52,7 @@ SHOP_INFO = {
     "promos": [
         {"icon": "🎂", "title": "Bánh làm mới mỗi ngày", "text": "Làm thủ công, không để bánh tồn lâu.", "link": "/#san-pham"},
         {"icon": "🚚", "title": "Giao hàng tận nơi", "text": "Chọn ngày muốn nhận ngay khi đặt hàng.", "link": "/chinh-sach/giao-hang/"},
-        {"icon": "💝", "title": "Nhận làm theo yêu cầu", "text": "Khách VIP 3+ đặt bánh theo sở thích riêng.", "link": "/dat-banh-theo-yeu-cau/"},
+        {"icon": "💝", "title": "Nhận làm theo yêu cầu", "text": "Khách VIP 3+ đặt bánh theo yêu cầu riêng.", "link": "/dat-banh-theo-yeu-cau/"},
         {"icon": "🔄", "title": "Đổi trả nếu bánh lỗi", "text": "Hỗ trợ đổi hoặc hoàn tiền khi bánh sai, hỏng.", "link": "/chinh-sach/doi-tra/"},
     ],
 }

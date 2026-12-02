@@ -1,4 +1,4 @@
-"""Nâng một số tài khoản demo lên các hạng VIP khác nhau và tạo vài yêu cầu bánh theo sở thích mẫu.
+"""Nâng một số tài khoản demo lên các hạng VIP khác nhau và tạo vài yêu cầu đặt bánh VIP mẫu.
 
 Chạy:  python manage.py seed_vip
 Chạy lại nhiều lần không bị trùng (chỉ bù thêm chi tiêu nếu tài khoản chưa đạt hạng mục tiêu).
@@ -45,7 +45,7 @@ SAMPLES = [
 
 
 class Command(BaseCommand):
-    help = "Tạo tài khoản VIP 1-5 và yêu cầu bánh theo sở thích mẫu để demo"
+    help = "Tạo tài khoản VIP 1-5 và yêu cầu đặt bánh VIP mẫu để demo"
 
     def add_arguments(self, parser):
         parser.add_argument("--expire", metavar="USERNAME", help="Lùi ngày các đơn của tài khoản này để demo hạ bậc VIP")
@@ -94,7 +94,7 @@ class Command(BaseCommand):
             user.set_password(DEMO_PASSWORD)
             user.save(update_fields=["password"])
 
-        # Yêu cầu bánh theo sở thích mẫu cho các tài khoản đạt VIP 3 trở lên
+        # Yêu cầu đặt bánh VIP mẫu cho các tài khoản đạt VIP 3 trở lên
         categories = list(Category.objects.all())
         vip3_plus = [u for u in pool if vip_info(u)["can_custom"]]
         made = 0
@@ -109,9 +109,9 @@ class Command(BaseCommand):
             CustomRequest.objects.filter(pk=req.pk).update(created_at=now - timedelta(days=rng.randint(0, 5)))
             made += 1
 
-        self.stdout.write(self.style.SUCCESS(f"Xong. Đã nâng hạng cho {len(pool)} tài khoản, tạo {made} yêu cầu bánh theo sở thích."))
+        self.stdout.write(self.style.SUCCESS(f"Xong. Đã nâng hạng cho {len(pool)} tài khoản, tạo {made} yêu cầu đặt bánh VIP."))
         self.stdout.write("\nTÀI KHOẢN VIP ĐỂ ĐĂNG NHẬP THỬ (mật khẩu: %s)" % DEMO_PASSWORD)
-        self.stdout.write("%-16s %-6s %-16s %s" % ("Tên đăng nhập", "Hạng", "Chi tiêu", "Được đặt bánh theo sở thích"))
+        self.stdout.write("%-16s %-6s %-16s %s" % ("Tên đăng nhập", "Hạng", "Chi tiêu", "Được đặt bánh theo yêu cầu VIP"))
         for user in pool:
             info = vip_info(user)
             self.stdout.write("%-16s VIP %-2s %-16s %s" % (

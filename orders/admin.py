@@ -240,7 +240,7 @@ class OrderAdmin(admin.ModelAdmin):
 
 @admin.register(CustomRequest)
 class CustomRequestAdmin(admin.ModelAdmin):
-    """Mục tiếp nhận yêu cầu bánh theo sở thích của khách VIP 3+."""
+    """Mục tiếp nhận yêu cầu đặt bánh VIP của khách VIP 3+."""
     list_display = ("id", "khach", "hang_vip", "occasion", "ngay_can", "ngan_sach", "bao_gia", "status", "ngay_gui")
     list_display_links = ("id", "khach")
     list_editable = ("status",)

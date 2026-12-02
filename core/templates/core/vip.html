@@ -29,7 +29,7 @@
         {% endif %}
     </section>
         {% if info.can_custom %}
-            <p style="text-align:center;"><a class="btn" href="{% url 'orders:custom_request' %}">Đặt bánh theo sở thích</a></p>
+            <p style="text-align:center;"><a class="btn" href="{% url 'orders:custom_request' %}">Đặt bánh theo yêu cầu VIP</a></p>
         {% endif %}
     {% else %}
         <p class="muted" style="text-align:center;">Hãy <a href="{% url 'accounts:login' %}?next={{ request.path }}">đăng nhập</a> để xem hạng của bạn.</p>
@@ -51,7 +51,7 @@
             <li>Hạng có hiệu lực <strong>1 tháng</strong> kể từ lần mua hàng gần nhất. Trong tháng đó bạn mua thêm sản phẩm thì hạng được giữ nguyên.</li>
             <li>Nếu cả tháng không mua thêm, hạng bị <strong>hạ 1 bậc</strong>. Mỗi tháng tiếp theo không mua thì hạ thêm 1 bậc nữa.</li>
             <li>Khi mua hàng trở lại, hạng được tính lại theo tổng chi tiêu của bạn.</li>
-            <li>Ưu đãi giảm giá được cộng thêm với mã giảm giá (nếu có). Đặc quyền đặt bánh theo sở thích dành cho khách từ VIP 3.</li>
+            <li>Ưu đãi giảm giá được cộng thêm với mã giảm giá (nếu có). Đặc quyền đặt bánh theo yêu cầu VIP dành cho khách từ VIP 3.</li>
         </ul>
     </section>
 </main>

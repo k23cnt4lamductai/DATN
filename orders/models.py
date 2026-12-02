@@ -222,7 +222,7 @@ class Coupon(models.Model):
 
 
 class CustomRequest(models.Model):
-    """Yêu cầu đặt bánh theo sở thích (đặc quyền khách VIP 3 trở lên)."""
+    """Yêu cầu đặt bánh VIP (đặc quyền khách VIP 3 trở lên)."""
 
     class Status(models.TextChoices):
         NEW = "new", "Mới gửi"
@@ -253,8 +253,8 @@ class CustomRequest(models.Model):
     updated_at = models.DateTimeField("Cập nhật", auto_now=True)
 
     class Meta:
-        verbose_name = "Yêu cầu bánh theo sở thích"
-        verbose_name_plural = "Yêu cầu bánh theo sở thích"
+        verbose_name = "yêu cầu đặt bánh"
+        verbose_name_plural = "Đặt bánh theo yêu cầu VIP"
         ordering = ["-created_at"]
 
     def __str__(self):

@@ -268,7 +268,7 @@ def order_success(request):
     })
 
 
-# ---------------------------------------------------------------- Đặt bánh theo sở thích (VIP 3+)
+# ---------------------------------------------------------------- Đặt bánh theo yêu cầu VIP (VIP 3+)
 @login_required(login_url="accounts:login")
 def custom_request(request):
     info = vip_info(request.user)

@@ -36,7 +36,7 @@ class CheckoutForm(forms.ModelForm):
 
 
 class CustomRequestForm(forms.ModelForm):
-    """Form đặt bánh theo sở thích (khách VIP 3+)."""
+    """Form đặt bánh theo yêu cầu VIP (khách VIP 3+)."""
 
     class Meta:
         model = CustomRequest

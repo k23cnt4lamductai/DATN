@@ -1,12 +1,12 @@
 {% extends "core/base.html" %}
 {% load vnd %}
 
-{% block title %}Đặt bánh theo sở thích – Tài Bakery{% endblock %}
+{% block title %}Đặt bánh theo yêu cầu VIP – Tài Bakery{% endblock %}
 
 {% block content %}
 <main class="container page">
     <div class="page-hero">
-        <h1>Đặt bánh theo sở thích</h1>
+        <h1>Đặt bánh theo yêu cầu VIP</h1>
         <p>Đặc quyền dành cho khách VIP 3 trở lên: chọn hương vị, nguyên liệu và kiểu dáng riêng, cửa hàng sẽ tư vấn và báo giá cho bạn.</p>
     </div>
 
@@ -31,7 +31,7 @@
     {% if not allowed %}
         <div class="cr-locked">
             <h2>Bạn chưa mở khóa đặc quyền này</h2>
-            <p>Đặc quyền đặt bánh theo sở thích bắt đầu từ <strong>VIP 3</strong> (tổng chi tiêu từ {{ tiers.2.min_spent|vnd }}).
+            <p>Đặc quyền đặt bánh theo yêu cầu VIP bắt đầu từ <strong>VIP 3</strong> (tổng chi tiêu từ {{ tiers.2.min_spent|vnd }}).
                {% if info.drops %}Bạn từng đạt <strong>VIP {{ info.earned }}</strong> nhưng hạng đã bị hạ vì lâu chưa mua hàng. Hãy mua hàng để khôi phục hạng.{% else %}Bạn còn cách VIP 3 khoảng <strong>{{ to_vip3|vnd }}</strong> chi tiêu.{% endif %}</p>
             <p><a class="btn" href="{% url 'products:home' %}#san-pham">Chọn bánh ngay</a>
                <a class="btn btn-outline" href="{% url 'core:vip' %}">Xem quyền lợi các hạng</a></p>

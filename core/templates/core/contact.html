@@ -63,13 +63,13 @@
 
     <div class="info-card" id="dat-banh" style="margin-top:16px;">
         <h3>🎂 Đặt bánh theo yêu cầu</h3>
-        <p>Mọi khách đều có thể ghi chú chữ trên bánh, giờ muốn nhận... ở bước đặt hàng. Khách <strong>VIP 3 trở lên</strong> còn được gửi yêu cầu bánh theo sở thích riêng (hương vị, nguyên liệu, kiểu dáng) để cửa hàng tư vấn và báo giá.</p>
+        <p>Mọi khách đều có thể ghi chú chữ trên bánh, giờ muốn nhận... ở bước đặt hàng. Khách <strong>VIP 3 trở lên</strong> còn được gửi yêu cầu đặt bánh riêng (hương vị, nguyên liệu, kiểu dáng) để cửa hàng tư vấn và báo giá.</p>
         <p><a href="{% url 'core:vip' %}">Xem hạng VIP và quyền lợi →</a></p>
     </div>
 
     <div class="cta-box">
         <a class="btn" href="{% url 'products:home' %}">Đặt bánh ngay</a>
-        <a class="btn btn-outline" href="{% url 'orders:custom_request' %}">Đặt bánh theo sở thích (VIP 3+)</a>
+        <a class="btn btn-outline" href="{% url 'orders:custom_request' %}">Đặt bánh theo yêu cầu VIP (từ VIP 3)</a>
     </div>
 </main>
 {% endblock %}

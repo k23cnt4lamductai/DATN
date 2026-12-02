@@ -8,7 +8,7 @@ Quy tắc:
 Muốn đổi mức chi tiêu hoặc ưu đãi, sửa bảng TIERS; muốn đổi thời hạn, sửa PERIOD_DAYS.
   min_spent    : chi tiêu tối thiểu (VNĐ) để đạt hạng
   discount     : % giảm tự động cho mọi đơn hàng
-  custom_quota : số yêu cầu "đặt bánh theo sở thích" được gửi mỗi tháng (0 = chưa được dùng)
+  custom_quota : số yêu cầu "đặt bánh theo yêu cầu VIP" được gửi mỗi tháng (0 = chưa được dùng)
 """
 from datetime import timedelta
 
@@ -21,19 +21,19 @@ TIERS = [
      "perks": ["Giảm 4% cho mọi đơn hàng", "Ưu tiên xác nhận đơn"]},
     {"level": 3, "name": "VIP 3", "min_spent": 3_000_000, "discount": 6, "custom_quota": 1,
      "perks": ["Giảm 6% cho mọi đơn hàng",
-               "Đặt bánh theo sở thích: 1 yêu cầu mỗi tháng",
+               "Đặt bánh theo yêu cầu VIP: 1 lượt mỗi tháng",
                "Được tư vấn riêng về hương vị và nguyên liệu"]},
     {"level": 4, "name": "VIP 4", "min_spent": 4_000_000, "discount": 8, "custom_quota": 2,
      "perks": ["Giảm 8% cho mọi đơn hàng",
-               "Đặt bánh theo sở thích: 2 yêu cầu mỗi tháng",
+               "Đặt bánh theo yêu cầu VIP: 2 lượt mỗi tháng",
                "Tặng quà nhỏ kèm đơn bánh sinh nhật"]},
     {"level": 5, "name": "VIP 5", "min_spent": 5_000_000, "discount": 10, "custom_quota": 4,
      "perks": ["Giảm 10% cho mọi đơn hàng",
-               "Đặt bánh theo sở thích: 4 yêu cầu mỗi tháng",
+               "Đặt bánh theo yêu cầu VIP: 4 lượt mỗi tháng",
                "Ưu tiên làm bánh và đường dây hỗ trợ riêng"]},
 ]
 BY_LEVEL = {t["level"]: t for t in TIERS}
-CUSTOM_MIN_LEVEL = 3          # từ hạng này được đặt bánh theo sở thích
+CUSTOM_MIN_LEVEL = 3          # từ hạng này được đặt bánh theo yêu cầu VIP
 
 
 def tier_for_spent(spent):
@@ -112,7 +112,7 @@ def vip_info(user, exclude_order_id=None):
 
 
 def custom_used_this_month(user):
-    """Số yêu cầu bánh theo sở thích đã gửi trong tháng này (không tính yêu cầu bị từ chối)."""
+    """Số yêu cầu đặt bánh VIP đã gửi trong tháng này (không tính yêu cầu bị từ chối)."""
     from django.utils import timezone
     from orders.models import CustomRequest
     start = timezone.localtime().replace(day=1, hour=0, minute=0, second=0, microsecond=0)

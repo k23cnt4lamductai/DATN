@@ -69,7 +69,7 @@
                         <a href="{% url 'products:wishlist' %}">Bánh yêu thích</a>
                         {% vip_badge as vb %}
                         <a href="{% url 'core:vip' %}">Hạng VIP{% if vb.level %} · VIP {{ vb.level }}{% endif %}</a>
-                        {% if vb.can_custom %}<a href="{% url 'orders:custom_request' %}">Đặt bánh theo sở thích</a>{% endif %}
+                        {% if vb.can_custom %}<a href="{% url 'orders:custom_request' %}">Đặt bánh theo yêu cầu VIP</a>{% endif %}
                         {% if user.is_staff %}<a href="{% url 'admin:index' %}">Trang quản trị</a>{% endif %}
                         <form method="post" action="{% url 'accounts:logout' %}">
                             {% csrf_token %}

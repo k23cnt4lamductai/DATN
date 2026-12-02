@@ -14,7 +14,7 @@
         <a href="{% url 'accounts:orders' %}" class="{% if account_active == 'orders' %}active{% endif %}">📦 Đơn hàng của tôi</a>
         <a href="{% url 'products:wishlist' %}">♡ Bánh yêu thích</a>
         <a href="{% url 'core:vip' %}">★ Hạng VIP và ưu đãi</a>
-        {% if vb.can_custom %}<a href="{% url 'orders:custom_request' %}">🎂 Đặt bánh theo sở thích</a>{% endif %}
+        {% if vb.can_custom %}<a href="{% url 'orders:custom_request' %}">🎂 Đặt bánh theo yêu cầu VIP</a>{% endif %}
         <a href="{% url 'accounts:password_change' %}" class="{% if account_active == 'password' %}active{% endif %}">🔒 Đổi mật khẩu</a>
         <form method="post" action="{% url 'accounts:logout' %}">
             {% csrf_token %}
