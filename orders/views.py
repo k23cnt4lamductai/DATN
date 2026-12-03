@@ -10,7 +10,7 @@ from products.models import Product
 
 from .cart import Cart
 from .forms import CheckoutForm, CustomRequestForm
-from .models import Coupon, CustomRequest, Order, OrderItem
+from .models import Coupon, CustomRequest, CustomRequestImage, Order, OrderItem
 
 
 class StockError(Exception):
@@ -280,12 +280,15 @@ def custom_request(request):
     form = None
     if allowed and left > 0:
         if request.method == "POST":
-            form = CustomRequestForm(request.POST)
+            form = CustomRequestForm(request.POST, request.FILES)
             if form.is_valid():
-                req = form.save(commit=False)
-                req.user = request.user
-                req.vip_level = info["level"]
-                req.save()
+                with transaction.atomic():
+                    req = form.save(commit=False)
+                    req.user = request.user
+                    req.vip_level = info["level"]
+                    req.save()
+                    for image in form.cleaned_data["images"]:
+                        CustomRequestImage.objects.create(request=req, image=image)
                 messages.success(request, "Đã gửi yêu cầu! Cửa hàng sẽ liên hệ tư vấn và báo giá cho bạn sớm nhất.")
                 return redirect("orders:custom_request")
         else:
@@ -296,5 +299,5 @@ def custom_request(request):
         "info": info, "allowed": allowed, "quota": quota, "used": used, "left": left,
         "form": form, "tiers": TIERS,
         "to_vip3": max(TIERS[2]["min_spent"] - info["spent"], 0),
-        "my_requests": CustomRequest.objects.filter(user=request.user).select_related("category"),
+        "my_requests": CustomRequest.objects.filter(user=request.user).select_related("category").prefetch_related("images"),
     })

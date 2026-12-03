@@ -15,7 +15,9 @@ from django.utils.http import url_has_allowed_host_and_scheme
 
 from core.templatetags.vnd import vnd
 
-from .models import Coupon, CustomRequest, Order, OrderItem
+from django.db.models import Count
+
+from .models import Coupon, CustomRequest, CustomRequestImage, Order, OrderItem
 from .reports import build_customers, build_day_report, build_history
 
 S = Order.Status
@@ -238,11 +240,28 @@ class OrderAdmin(admin.ModelAdmin):
         return redirect(target)
 
 
+class CustomRequestImageInline(admin.TabularInline):
+    model = CustomRequestImage
+    extra = 0
+    fields = ("xem_anh", "image")
+    readonly_fields = ("xem_anh",)
+    verbose_name_plural = "Ảnh mẫu khách gửi"
+
+    @admin.display(description="Xem ảnh")
+    def xem_anh(self, obj):
+        if not obj or not obj.image:
+            return "—"
+        return format_html(
+            '<a href="{0}" target="_blank"><img src="{0}" style="max-height:140px;max-width:220px;'
+            'border-radius:4px;border:1px solid #e8ddd2;"></a>', obj.image.url)
+
+
 @admin.register(CustomRequest)
 class CustomRequestAdmin(admin.ModelAdmin):
     """Mục tiếp nhận yêu cầu đặt bánh VIP của khách VIP 3+."""
-    list_display = ("id", "khach", "hang_vip", "occasion", "ngay_can", "ngan_sach", "bao_gia", "status", "ngay_gui")
+    list_display = ("id", "khach", "hang_vip", "occasion", "so_anh", "ngay_can", "ngan_sach", "bao_gia", "status", "ngay_gui")
     list_display_links = ("id", "khach")
+    inlines = [CustomRequestImageInline]
     list_editable = ("status",)
     list_filter = ("status", "vip_level", "category")
     search_fields = ("user__username", "user__first_name", "user__last_name", "occasion", "flavors", "contact_phone")
@@ -256,6 +275,13 @@ class CustomRequestAdmin(admin.ModelAdmin):
         ("Xử lý của cửa hàng", {"fields": ("status", "quote_price", "shop_reply")}),
         ("Thời gian", {"fields": (("created_at", "updated_at"),)}),
     )
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).annotate(_so_anh=Count("images"))
+
+    @admin.display(description="Ảnh mẫu", ordering="_so_anh")
+    def so_anh(self, obj):
+        return f"{obj._so_anh} ảnh" if obj._so_anh else "—"
 
     def get_readonly_fields(self, request, obj=None):
         base = ("created_at", "updated_at")

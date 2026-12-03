@@ -1,3 +1,6 @@
+import os
+import uuid
+
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models, transaction
@@ -221,6 +224,12 @@ class Coupon(models.Model):
         return self.code
 
 
+def custom_image_path(instance, filename):
+    """Đặt tên ảnh mẫu ngẫu nhiên để không trùng tên và khó đoán đường dẫn."""
+    ext = os.path.splitext(filename)[1].lower()[:10]
+    return f"custom_requests/{timezone.now():%Y/%m}/{uuid.uuid4().hex}{ext}"
+
+
 class CustomRequest(models.Model):
     """Yêu cầu đặt bánh VIP (đặc quyền khách VIP 3 trở lên)."""
 
@@ -259,3 +268,20 @@ class CustomRequest(models.Model):
 
     def __str__(self):
         return f"#{self.pk} {self.occasion}"
+
+
+class CustomRequestImage(models.Model):
+    """Ảnh mẫu khách gửi kèm yêu cầu đặt bánh (tối đa 3 ảnh mỗi yêu cầu)."""
+
+    request = models.ForeignKey(CustomRequest, on_delete=models.CASCADE,
+                                related_name="images", verbose_name="Yêu cầu")
+    image = models.ImageField("Ảnh mẫu", upload_to=custom_image_path)
+    created_at = models.DateTimeField("Ngày tải lên", auto_now_add=True)
+
+    class Meta:
+        ordering = ["id"]
+        verbose_name = "ảnh mẫu"
+        verbose_name_plural = "Ảnh mẫu"
+
+    def __str__(self):
+        return f"Ảnh #{self.pk} của yêu cầu #{self.request_id}"

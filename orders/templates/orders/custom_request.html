@@ -42,7 +42,7 @@
             <p>Hạng {{ info.tier.name }} được gửi {{ quota }} yêu cầu mỗi tháng (đã dùng {{ used }}). Lượt mới sẽ mở lại vào đầu tháng sau.</p>
         </div>
     {% else %}
-        <form method="post" class="cr-form">
+        <form method="post" class="cr-form" enctype="multipart/form-data">
             {% csrf_token %}
             <h2>Gửi yêu cầu <small>(còn {{ left }}/{{ quota }} lượt trong tháng này)</small></h2>
             {{ form.non_field_errors }}
@@ -57,9 +57,34 @@
                 <div class="cr-field">{{ form.allergies.label_tag }}{{ form.allergies }}{{ form.allergies.errors }}</div>
                 <div class="cr-field">{{ form.message_text.label_tag }}{{ form.message_text }}{{ form.message_text.errors }}</div>
                 <div class="cr-field wide">{{ form.design_notes.label_tag }}{{ form.design_notes }}{{ form.design_notes.errors }}</div>
+                <div class="cr-field wide">
+                    {{ form.images.label_tag }}{{ form.images }}
+                    <small class="cr-help">{{ form.images.help_text }}</small>
+                    {{ form.images.errors }}
+                    <div id="cr-preview" class="cr-thumbs"></div>
+                </div>
             </div>
             <button type="submit" class="btn">Gửi yêu cầu</button>
         </form>
+        <script>
+        (function () {
+            var input = document.getElementById("{{ form.images.id_for_label }}");
+            var box = document.getElementById("cr-preview");
+            if (!input || !box) { return; }
+            input.addEventListener("change", function () {
+                box.innerHTML = "";
+                var files = Array.prototype.slice.call(input.files);
+                var big = files.filter(function (f) { return f.size > 5 * 1024 * 1024; })[0];
+                if (files.length > 3) { alert("Chỉ chọn tối đa 3 ảnh."); input.value = ""; return; }
+                if (big) { alert("Ảnh " + big.name + " lớn hơn 5MB, vui lòng chọn ảnh nhỏ hơn."); input.value = ""; return; }
+                files.forEach(function (f) {
+                    var img = document.createElement("img");
+                    img.className = "cr-thumb"; img.alt = "Ảnh mẫu"; img.src = URL.createObjectURL(f);
+                    box.appendChild(img);
+                });
+            });
+        })();
+        </script>
     {% endif %}
 
     {% if my_requests %}
@@ -74,6 +99,11 @@
                     <p class="muted">Gửi ngày {{ r.created_at|date:"d/m/Y" }} · Cần nhận {{ r.needed_date|date:"d/m/Y" }} · {{ r.servings }} người{% if r.category %} · {{ r.category.name }}{% endif %}{% if r.budget %} · Ngân sách {{ r.budget|vnd }}{% endif %}</p>
                     <p><strong>Hương vị, nguyên liệu:</strong> {{ r.flavors }}</p>
                     {% if r.message_text %}<p><strong>Chữ trên bánh:</strong> {{ r.message_text }}</p>{% endif %}
+                    {% if r.images.all %}
+                        <div class="cr-thumbs">
+                            {% for img in r.images.all %}<a href="{{ img.image.url }}" target="_blank"><img class="cr-thumb" src="{{ img.image.url }}" alt="Ảnh mẫu"></a>{% endfor %}
+                        </div>
+                    {% endif %}
                     {% if r.quote_price %}<p class="cr-quote">Giá cửa hàng báo: <strong>{{ r.quote_price|vnd }}</strong></p>{% endif %}
                     {% if r.shop_reply %}<p class="cr-reply"><strong>Phản hồi từ cửa hàng:</strong> {{ r.shop_reply }}</p>{% endif %}
                 </article>
