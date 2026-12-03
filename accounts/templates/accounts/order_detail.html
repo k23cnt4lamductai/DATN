@@ -63,6 +63,17 @@
             </div>
         </aside>
     </div>
+    {% if order.status == "pending" and not order.is_paid %}
+        <form method="post" action="{% url 'accounts:order_cancel' order.pk %}" class="order-cancel"
+              onsubmit="return confirm('Bạn chắc chắn muốn hủy đơn #{{ order.id }}? Thao tác này không hoàn tác được.');">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-danger-outline">Hủy đơn hàng</button>
+            <span class="muted small">Chỉ hủy được khi đơn đang chờ xác nhận.</span>
+        </form>
+    {% elif order.status == "confirmed" or order.status == "delivering" %}
+        <p class="muted small order-cancel">Đơn đã được cửa hàng xử lý nên không tự hủy được. Cần thay đổi, vui lòng <a href="{% url 'core:contact' %}">liên hệ cửa hàng</a>.</p>
+    {% endif %}
+
     {% include "orders/_bank_box.html" %}
 </main>
 {% endblock %}

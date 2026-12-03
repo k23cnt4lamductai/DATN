@@ -139,7 +139,6 @@ def home(request):
         "category_links": category_links,
         "all_url": make_url(base, items, category=None) + anchor,
         "reset_url": make_url(base, items, sort=None, min_price=None, max_price=None) + anchor,
-        "popular_url": make_url(base, [], sort="popular") + anchor,
         "current_category": flt["category"],
         "keyword": flt["q"],
         "sort_options": SORTS,

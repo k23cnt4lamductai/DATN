@@ -2,9 +2,9 @@ from datetime import date
 from urllib.parse import urlencode
 
 from django.contrib import admin
-from django.utils import timezone
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.paginator import Paginator
+from django.db.models import Count
 from django.http import HttpResponseNotAllowed
 from django.shortcuts import get_object_or_404, redirect
 from django.template.response import TemplateResponse
@@ -14,8 +14,6 @@ from django.utils.html import format_html, format_html_join
 from django.utils.http import url_has_allowed_host_and_scheme
 
 from core.templatetags.vnd import vnd
-
-from django.db.models import Count
 
 from .models import Coupon, CustomRequest, CustomRequestImage, Order, OrderItem
 from .reports import build_customers, build_day_report, build_history

@@ -98,6 +98,16 @@ class Order(models.Model):
             elif not products.filter(stock__gte=item.quantity).update(stock=F("stock") - item.quantity):
                 raise ValidationError(f"Không thể khôi phục đơn: “{item.product_name}” không đủ tồn kho.")
 
+    def _adjust_coupon(self, restore):
+        """Đơn bị hủy thì trả lại 1 lượt dùng mã giảm giá; đơn được khôi phục thì trừ lại."""
+        if not self.coupon_code:
+            return
+        coupons = Coupon.objects.filter(code=self.coupon_code)
+        if restore:
+            coupons.filter(used_count__gt=0).update(used_count=F("used_count") - 1)
+        else:
+            coupons.update(used_count=F("used_count") + 1)
+
     def save(self, *args, **kwargs):
         update_fields = kwargs.get("update_fields")
         action = None
@@ -107,6 +117,7 @@ class Order(models.Model):
             super().save(*args, **kwargs)
             if action:
                 self._adjust_stock(restore=(action == "restore"))
+                self._adjust_coupon(restore=(action == "restore"))
         self._loaded_status = self.status
 
     def change_status(self, new_status):

@@ -1,0 +1,15 @@
+{% extends "core/base.html" %}
+
+{% block title %}Không tìm thấy trang – Tài Bakery{% endblock %}
+
+{% block content %}
+<main class="container page not-found">
+    <div class="nf-code">404</div>
+    <h1>Ôi, trang này không tồn tại</h1>
+    <p class="muted">Đường dẫn có thể đã được đổi hoặc nhập chưa đúng. Hãy quay lại cửa hàng và chọn bánh nhé.</p>
+    <p>
+        <a class="btn" href="{% url 'products:home' %}">Về trang chủ</a>
+        <a class="btn btn-outline" href="{% url 'products:home' %}#san-pham">Xem tất cả bánh</a>
+    </p>
+</main>
+{% endblock %}
