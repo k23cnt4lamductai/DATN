@@ -218,7 +218,19 @@
         });
     }
 
+    /* Jazzmin bọc ô "thao tác hàng loạt" bằng select2 và đôi khi hiện cả danh sách gốc lẫn danh sách select2.
+       Gỡ select2 ở đây để dùng ô chọn gốc của trình duyệt. */
+    function nativeActionSelect() {
+        var $ = window.jQuery;
+        if (!$ || !$.fn || !$.fn.select2) { return; }
+        $(".actions select").each(function () {
+            if ($(this).data("select2")) { $(this).select2("destroy"); }
+            $(this).removeClass("select2-hidden-accessible").removeAttr("aria-hidden tabindex");
+        });
+    }
+
     function init() {
+        window.addEventListener("load", function () { setTimeout(nativeActionSelect, 0); });
         initSidebarMemory();
         initSidebarScroll();
         initThemeToggle();

@@ -11,6 +11,7 @@ STEPS = [
     "seed_extra",     # thành phần bánh, chi nhánh, tài khoản khách mẫu
     "seed_more",      # thêm bánh để mỗi danh mục có khoảng 6 sản phẩm
     "seed_content",   # tin tức, khuyến mại, tuyển dụng
+    "seed_applications",  # hồ sơ ứng tuyển mẫu
     "seed_coupons",   # mã giảm giá mẫu
     "seed_orders",    # đơn hàng, đánh giá, yêu thích cho khách chưa có đơn
     "seed_reviews",   # thêm đánh giá + nhận xét

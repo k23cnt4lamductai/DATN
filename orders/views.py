@@ -63,6 +63,25 @@ def _vip(request, subtotal, coupon_discount=0):
     return info, max(min(amount, int(subtotal) - int(coupon_discount)), 0)
 
 
+def _coupon_offers(subtotal, applied=None):
+    """Danh sách mã công khai còn hiệu lực để khách bấm dùng ngay trong giỏ hàng."""
+    offers = []
+    for coupon in Coupon.objects.filter(is_active=True, is_public=True):
+        if applied is not None and coupon.pk == applied.pk:
+            continue
+        if not coupon.is_listable():
+            continue
+        discount, error = coupon.apply_to(subtotal)
+        usable = error is None
+        offers.append({
+            "coupon": coupon, "usable": usable, "discount": discount,
+            "need": 0 if usable else max(coupon.min_order - int(subtotal), 0),
+        })
+    # dùng được xếp trước (giảm nhiều nhất lên đầu), chưa đủ điều kiện xếp sau (gần đủ nhất lên đầu)
+    offers.sort(key=lambda o: (not o["usable"], -o["discount"] if o["usable"] else o["need"]))
+    return offers
+
+
 # ---------------------------------------------------------------- Giỏ hàng
 def cart_detail(request):
     items, total = _cart_summary(Cart(request))
@@ -72,6 +91,7 @@ def cart_detail(request):
         "items": items, "total": total,
         "coupon": coupon, "discount": discount,
         "vip": vip, "vip_discount": vip_discount, "final_total": final_total - vip_discount,
+        "offers": _coupon_offers(total, coupon) if items else [],
     })
 
 

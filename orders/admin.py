@@ -45,9 +45,16 @@ class OrderAdmin(admin.ModelAdmin):
     list_editable = ("is_paid",)
     list_filter = ("status", "payment_method", "is_paid", "created_at")
     search_fields = ("full_name", "phone", "email")
-    readonly_fields = ("total", "created_at", "updated_at", "invoice_link")
+    fieldsets = (
+        ("Người nhận", {"fields": ("tai_khoan", ("full_name", "phone"), "email", "address", "delivery_date", "note")}),
+        ("Trạng thái và thanh toán", {"fields": (("status", "payment_method"), "is_paid")}),
+        ("Giá trị đơn hàng", {"fields": ("ma_giam_gia", "uu_dai_vip", "tong_tien")}),
+        ("Thông tin khác", {"fields": (("created_at", "cap_nhat"), "invoice_link")}),
+    )
+    # Các số tiền do hệ thống tính lúc đặt hàng nên chỉ xem, không sửa tay (tổng tiền tự cập nhật khi sửa chi tiết đơn)
+    readonly_fields = ("tai_khoan", "ma_giam_gia", "uu_dai_vip", "tong_tien", "created_at", "cap_nhat", "invoice_link")
     inlines = [OrderItemInline]
-    actions = ["act_confirm", "act_delivering", "act_completed", "act_cancel"]
+    actions = None          # không dùng thao tác hàng loạt: mỗi dòng đã có sẵn nút chuyển trạng thái
 
     def save_related(self, request, form, formsets, change):
         super().save_related(request, form, formsets, change)
@@ -83,6 +90,34 @@ class OrderAdmin(admin.ModelAdmin):
         ))
         return format_html_join("", "{}", ((b,) for b in buttons))
 
+    @admin.display(description="Tài khoản")
+    def tai_khoan(self, obj):
+        if obj and obj.user_id:
+            return obj.user.get_username()
+        return "Khách vãng lai (không đăng nhập)"
+
+    @admin.display(description="Mã giảm giá")
+    def ma_giam_gia(self, obj):
+        if obj and obj.coupon_code:
+            return f"{obj.coupon_code} (giảm {vnd(obj.discount)})"
+        return "Không dùng"
+
+    @admin.display(description="Ưu đãi VIP")
+    def uu_dai_vip(self, obj):
+        if obj and obj.vip_level and obj.vip_discount:
+            return f"VIP {obj.vip_level} (giảm {vnd(obj.vip_discount)})"
+        return "Không có"
+
+    @admin.display(description="Tổng tiền khách trả")
+    def tong_tien(self, obj):
+        return vnd(obj.total) if obj and obj.pk else "Tự tính theo chi tiết đơn"
+
+    @admin.display(description="Cập nhật lần cuối")
+    def cap_nhat(self, obj):
+        if not obj or not obj.updated_at:
+            return "—"
+        return timezone.localtime(obj.updated_at).strftime("%H:%M %d/%m/%Y")
+
     @admin.display(description="Hóa đơn")
     def invoice_link(self, obj):
         if not obj or not obj.pk:
@@ -91,41 +126,6 @@ class OrderAdmin(admin.ModelAdmin):
             '<a class="bn-btn bn-btn-ghost" href="{}?print=1" target="_blank" rel="noopener">🖨 In hóa đơn</a>',
             reverse("admin:orders_order_invoice", args=[obj.pk]),
         )
-
-    # ---------- Thao tác hàng loạt ----------
-    def _bulk_status(self, request, queryset, new_status):
-        label = Order.Status(new_status).label
-        done, errors = 0, []
-        for order in queryset:
-            before = order.status
-            try:
-                order.change_status(new_status)
-            except ValidationError as exc:
-                errors.append(f"Đơn #{order.pk}: " + " ".join(exc.messages))
-                continue
-            if before != new_status:
-                self.log_change(request, order, f"Đổi trạng thái sang {label}")
-                done += 1
-        if done:
-            self.message_user(request, f"Đã chuyển {done} đơn sang “{label}”.", "success")
-        for text in errors[:5]:
-            self.message_user(request, text, "error")
-
-    @admin.action(description="Xác nhận các đơn đã chọn")
-    def act_confirm(self, request, queryset):
-        self._bulk_status(request, queryset, S.CONFIRMED.value)
-
-    @admin.action(description="Chuyển các đơn đã chọn sang “Đang giao”")
-    def act_delivering(self, request, queryset):
-        self._bulk_status(request, queryset, S.DELIVERING.value)
-
-    @admin.action(description="Đánh dấu các đơn đã chọn “Hoàn thành”")
-    def act_completed(self, request, queryset):
-        self._bulk_status(request, queryset, S.COMPLETED.value)
-
-    @admin.action(description="Hủy các đơn đã chọn (hoàn lại tồn kho)")
-    def act_cancel(self, request, queryset):
-        self._bulk_status(request, queryset, S.CANCELLED.value)
 
     # ---------- Các trang tùy chỉnh trong admin ----------
     def get_urls(self):
@@ -314,9 +314,9 @@ class CustomRequestAdmin(admin.ModelAdmin):
 
 @admin.register(Coupon)
 class CouponAdmin(admin.ModelAdmin):
-    list_display = ("code", "muc_giam", "don_toi_thieu", "luot_dung", "het_han", "is_active")
-    list_editable = ("is_active",)
-    list_filter = ("kind", "is_active")
+    list_display = ("code", "muc_giam", "don_toi_thieu", "luot_dung", "het_han", "is_public", "is_active")
+    list_editable = ("is_public", "is_active")
+    list_filter = ("kind", "is_active", "is_public")
     search_fields = ("code", "description")
     readonly_fields = ("used_count",)
 

@@ -26,3 +26,7 @@ admin.ModelAdmin.change_list_template = "core/admin/change_list.html"
 
 # Tên nhóm menu: "Xác thực và ủy quyền" -> "Tài khoản" (chỉ đổi tên hiển thị, không ảnh hưởng database)
 apps.get_app_config("auth").verbose_name = "Tài khoản"
+
+# Tắt thao tác "Xóa các mục đã chọn" mặc định: dễ xóa nhầm hàng loạt, và đã có nút Xóa trong từng trang sửa.
+# Nhờ vậy các danh sách không có thao tác riêng sẽ không còn thanh "Chọn thao tác / Đi đến".
+admin.site.disable_action("delete_selected")

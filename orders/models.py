@@ -198,6 +198,10 @@ class Coupon(models.Model):
                                               help_text="Để trống nếu không giới hạn.")
     used_count = models.PositiveIntegerField("Đã dùng", default=0)
     is_active = models.BooleanField("Đang bật", default=True)
+    is_public = models.BooleanField(
+        "Hiện ở giỏ hàng", default=True,
+        help_text="Bật: khách thấy mã trong giỏ hàng và bấm \"Dùng\" là áp dụng ngay. "
+                  "Tắt: mã riêng, chỉ khách nào được bạn gửi mã mới nhập được.")
 
     class Meta:
         verbose_name = "Mã giảm giá"
@@ -207,6 +211,28 @@ class Coupon(models.Model):
     def save(self, *args, **kwargs):
         self.code = (self.code or "").strip().upper()
         super().save(*args, **kwargs)
+
+    def benefit_text(self):
+        """Mô tả ngắn mức giảm để hiển thị cho khách, ví dụ "Giảm 10% (tối đa 50.000đ)"."""
+        if self.kind == self.Kind.PERCENT:
+            text = f"Giảm {self.value}%"
+            if self.max_discount:
+                text += f" (tối đa {_money(self.max_discount)})"
+            return text
+        return f"Giảm {_money(self.value)}"
+
+    def is_listable(self, now=None):
+        """Mã còn hiệu lực để gợi ý cho khách (chưa xét mức đơn tối thiểu)."""
+        now = now or timezone.now()
+        if not self.is_active:
+            return False
+        if self.starts_at and now < self.starts_at:
+            return False
+        if self.ends_at and now > self.ends_at:
+            return False
+        if self.usage_limit is not None and self.used_count >= self.usage_limit:
+            return False
+        return True
 
     def apply_to(self, subtotal, now=None):
         """Trả về (số tiền giảm, thông báo lỗi). Lỗi là None nếu mã dùng được."""

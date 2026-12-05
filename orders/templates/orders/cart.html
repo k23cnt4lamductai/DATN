@@ -90,6 +90,34 @@
                             <button class="btn btn-small btn-outline" type="submit">Áp dụng</button>
                         </form>
                     {% endif %}
+
+                    {% if offers %}
+                        <div class="coupon-offers">
+                            <p class="coupon-offers-title">Mã dành cho bạn</p>
+                            {% for o in offers %}
+                                <div class="offer{% if not o.usable %} off{% endif %}">
+                                    <div class="offer-info">
+                                        <strong>{{ o.coupon.code }}</strong>
+                                        <span>{{ o.coupon.benefit_text }}</span>
+                                        <small>
+                                            {% if o.coupon.min_order %}Đơn từ {{ o.coupon.min_order|vnd }}{% else %}Không yêu cầu đơn tối thiểu{% endif %}
+                                            {% if o.coupon.ends_at %} · HSD {{ o.coupon.ends_at|date:"d/m/Y" }}{% endif %}
+                                            {% if o.usable %} · Tiết kiệm {{ o.discount|vnd }}{% endif %}
+                                        </small>
+                                    </div>
+                                    {% if o.usable %}
+                                        <form method="post" action="{% url 'orders:coupon_apply' %}">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="code" value="{{ o.coupon.code }}">
+                                            <button class="btn btn-small" type="submit">Dùng</button>
+                                        </form>
+                                    {% else %}
+                                        <span class="offer-lock">Mua thêm {{ o.need|vnd }}</span>
+                                    {% endif %}
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
                 </div>
                 <a class="btn btn-block" href="{% url 'orders:checkout' %}">Tiến hành đặt hàng</a>
                 <a class="link-back" href="{% url 'products:home' %}">← Tiếp tục chọn bánh</a>

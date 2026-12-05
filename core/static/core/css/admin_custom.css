@@ -262,7 +262,8 @@ body:not(.dark-mode) .card-header { background: var(--brand-soft); border-bottom
 body.dark-mode .card-header .card-title, body.dark-mode .card-header h3, body.dark-mode .card-header h4 { color: var(--gold); }
 
 /* Bỏ nút "Bản ghi nhớ" (lịch sử) ít dùng */
-a[href$="/history/"] { display: none !important; }
+/* (liên kết có thể kèm ?_changelist_filters=... nên dùng *= thay vì $=) */
+a[href*="/history/"] { display: none !important; }
 
 /* Đường dẫn (breadcrumb) góc phải: chỉ giữ ở trang thêm / sửa / xóa để quay lại danh sách.
    Các trang còn lại đã có menu bên trái đánh dấu vị trí nên ẩn cho gọn và đồng nhất. */
@@ -289,3 +290,23 @@ body.bn-navigating .app-main { opacity: .6; transition: opacity .15s; }
    "app-content", trùng với class .app-content của AdminLTE (padding 0 .5rem) -> cả trang bị đẩy lệch 8px.
    Chỉ gỡ padding trên <body>; vùng nội dung thật (<div class="app-content">) không bị ảnh hưởng. */
 body.app-content { padding: 0 !important; }
+
+
+/* Bỏ các biểu tượng bút chì / dấu cộng / con mắt / dấu x cạnh ô chọn (danh mục, sản phẩm...) cho gọn */
+.related-widget-wrapper-link { display: none !important; }
+.related-widget-wrapper { display: block; }
+
+/* Ô chọn thao tác hàng loạt dạng chọn gốc của trình duyệt (không còn mũi tên lặp nhiều lần) */
+.actions select {
+    min-width: 300px; max-width: 100%; padding: .4rem .75rem; border: 1px solid var(--line); border-radius: 3px;
+    background-color: #fff; background-image: none !important; -webkit-appearance: menulist; appearance: auto; color: #3d2b22;
+}
+body.dark-mode .actions select { background-color: #211a15; color: #f1e8df; border-color: #3e322a; color-scheme: dark; }
+
+/* Ô chọn trong bảng chi tiết (thành phần của bánh, chi tiết đơn hàng): rộng hết ô, mũi tên nằm cuối bên phải */
+.inline-group .select2-container { width: 100% !important; min-width: 240px; }
+.inline-group .select2-container .select2-selection--single {
+    height: 38px; border: 1px solid var(--line) !important; border-radius: 3px !important; background-color: #fff !important;
+}
+.inline-group .select2-container .select2-selection--single .select2-selection__rendered { line-height: 36px; padding-left: 12px; color: #3d2b22 !important; }
+.inline-group .select2-container .select2-selection--single .select2-selection__arrow { height: 36px; right: 8px; }
