@@ -8,7 +8,7 @@ from django.views.decorators.http import require_POST
 from core.vip import TIERS, custom_used_this_month, vip_info
 from products.models import Product
 
-from .cart import Cart
+from .cart import Cart, line_key
 from .forms import CheckoutForm, CustomRequestForm
 from .models import Coupon, CustomRequest, CustomRequestImage, Order, OrderItem
 
@@ -31,10 +31,19 @@ def _to_int(value, default=1):
         return default
 
 
-def _cart_summary(cart):
+def _cart_summary(cart): # Tính tổng tiền giỏ hàng
     items = list(cart)
     total = sum(item["subtotal"] for item in items)
     return items, total
+
+
+USED_MSG = "Bạn đã dùng mã này rồi, mỗi mã chỉ dùng 1 lần cho mỗi tài khoản."
+
+
+def _coupon_used(user, code):
+    """Khách đăng nhập đã có đơn (chưa hủy) dùng mã này chưa. Khách vãng lai không theo dõi được nên bỏ qua."""
+    return user.is_authenticated and Order.objects.filter(user=user, coupon_code=code).exclude(
+        status=Order.Status.CANCELLED).exists()
 
 
 def _pricing(request, subtotal):
@@ -47,6 +56,8 @@ def _pricing(request, subtotal):
         discount, error = 0, "Mã giảm giá không tồn tại."
     else:
         discount, error = coupon.apply_to(subtotal)
+        if not error and _coupon_used(request.user, coupon.code):
+            error = USED_MSG
     if error:
         request.session.pop(COUPON_SESSION_KEY, None)
         messages.warning(request, error)
@@ -63,13 +74,13 @@ def _vip(request, subtotal, coupon_discount=0):
     return info, max(min(amount, int(subtotal) - int(coupon_discount)), 0)
 
 
-def _coupon_offers(subtotal, applied=None):
+def _coupon_offers(subtotal, applied=None, user=None):
     """Danh sách mã công khai còn hiệu lực để khách bấm dùng ngay trong giỏ hàng."""
     offers = []
     for coupon in Coupon.objects.filter(is_active=True, is_public=True):
         if applied is not None and coupon.pk == applied.pk:
             continue
-        if not coupon.is_listable():
+        if not coupon.is_listable() or (user and _coupon_used(user, coupon.code)):
             continue
         discount, error = coupon.apply_to(subtotal)
         usable = error is None
@@ -83,7 +94,7 @@ def _coupon_offers(subtotal, applied=None):
 
 
 # ---------------------------------------------------------------- Giỏ hàng
-def cart_detail(request):
+def cart_detail(request): # Hiển thị giỏ hàng 
     items, total = _cart_summary(Cart(request))
     coupon, discount, final_total = _pricing(request, total) if items else (None, 0, total)
     vip, vip_discount = _vip(request, total, discount) if items else (None, 0)
@@ -91,11 +102,11 @@ def cart_detail(request):
         "items": items, "total": total,
         "coupon": coupon, "discount": discount,
         "vip": vip, "vip_discount": vip_discount, "final_total": final_total - vip_discount,
-        "offers": _coupon_offers(total, coupon) if items else [],
+        "offers": _coupon_offers(total, coupon, request.user) if items else [],
     })
 
 
-@require_POST
+@require_POST # Thêm bánh vào giỏ hàng 
 def coupon_apply(request):
     code = (request.POST.get("code") or "").strip().upper()
     _, subtotal = _cart_summary(Cart(request))
@@ -107,6 +118,8 @@ def coupon_apply(request):
             messages.error(request, "Mã giảm giá không tồn tại.")
         else:
             _, error = coupon.apply_to(subtotal)
+            if not error and _coupon_used(request.user, coupon.code):
+                error = USED_MSG
             if error:
                 messages.error(request, error)
             else:
@@ -122,59 +135,81 @@ def coupon_remove(request):
     return redirect("orders:cart")
 
 
+def _safe_next(request):
+    next_url = request.POST.get("next")
+    if next_url and url_has_allowed_host_and_scheme(
+        next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+    ):
+        return next_url
+    return None
+
+
 @require_POST
 def cart_add(request, product_id):
-    product = get_object_or_404(Product, pk=product_id, is_available=True)
+    product = get_object_or_404(Product.objects.prefetch_related("sizes"), pk=product_id, is_available=True)
     quantity = max(_to_int(request.POST.get("quantity")), 1)
     cart = Cart(request)
+
+    # Bánh có cho chọn hình dạng / cỡ thì bắt buộc chọn đúng giá trị cửa hàng đã khai báo
+    size_id = _to_int(request.POST.get("size"), default=None)
+    shape = (request.POST.get("shape") or "").strip()
+    sizes = list(product.sizes.all())
+    size = next((x for x in sizes if x.id == size_id), None)
+    if (sizes and size is None) or (product.shape_list and shape not in product.shape_list):
+        messages.error(request, f"Vui lòng chọn hình dạng và cỡ bánh cho {product.name}.")
+        return redirect(_safe_next(request) or product.get_absolute_url())
+    if not sizes:
+        size = None
+    if not product.shape_list:
+        shape = ""
+    key = line_key(product.id, size.id if size else None, shape)
 
     if product.stock <= 0:
         messages.error(request, f"{product.name} đã hết hàng.")
     else:
-        wanted = cart.quantity_of(product.id) + quantity
-        if wanted > product.stock:
-            cart.set_quantity(product.id, product.stock)
+        others = cart.product_quantity(product.id, exclude_key=key)   # tồn kho tính chung mọi cỡ / hình dạng
+        wanted = cart.quantity_of(key) + quantity
+        if others + wanted > product.stock:
+            cart.set_quantity(key, product.stock - others)
             messages.warning(
                 request,
                 f"Trong kho chỉ còn {product.stock} {product.name}, giỏ hàng đã được cập nhật.",
             )
         else:
-            cart.set_quantity(product.id, wanted)
+            cart.set_quantity(key, wanted)
             messages.success(request, f"Đã thêm {quantity} × {product.name} vào giỏ hàng.", extra_tags="cart")
 
     if "buy_now" in request.POST and product.stock > 0:
         return redirect("orders:cart")
-
-    next_url = request.POST.get("next")
-    if next_url and url_has_allowed_host_and_scheme(
-        next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()
-    ):
-        return redirect(next_url)
-    return redirect("orders:cart")
+    return redirect(_safe_next(request) or "orders:cart")
 
 
 @require_POST
-def cart_update(request, product_id):
-    product = get_object_or_404(Product, pk=product_id)
+def cart_update(request):
+    key = request.POST.get("line", "")
     quantity = _to_int(request.POST.get("quantity"), default=0)
     cart = Cart(request)
+    item = next((i for i in cart if i["key"] == key), None)
+    if item is None:
+        return redirect("orders:cart")
+    product = item["product"]
+    room = product.stock - cart.product_quantity(product.id, exclude_key=key)
 
     if quantity <= 0:
-        cart.remove(product.id)
+        cart.remove(key)
         messages.info(request, f"Đã xóa {product.name} khỏi giỏ hàng.")
-    elif quantity > product.stock:
-        cart.set_quantity(product.id, product.stock)
+    elif quantity > room:
+        cart.set_quantity(key, room)
         messages.warning(request, f"Trong kho chỉ còn {product.stock} {product.name}.")
     else:
-        cart.set_quantity(product.id, quantity)
+        cart.set_quantity(key, quantity)
         messages.info(request, "Đã cập nhật giỏ hàng.")
     return redirect("orders:cart")
 
 
 @require_POST
-def cart_remove(request, product_id):
-    cart = Cart(request)
-    cart.remove(product_id)
+def cart_remove(request):
+    Cart(request).remove(request.POST.get("line", ""))
     messages.info(request, "Đã xóa sản phẩm khỏi giỏ hàng.")
     return redirect("orders:cart")
 
@@ -211,12 +246,12 @@ def checkout(request):
 
                         OrderItem.objects.create(
                             order=order, product=product,
-                            product_name=product.name,
-                            price=product.price, quantity=quantity,
+                            product_name=product.name, options=item["options"],
+                            price=item["price"], quantity=quantity,
                         )
                         product.stock -= quantity
                         product.save(update_fields=["stock", "updated_at"])
-                        grand_total += product.price * quantity
+                        grand_total += item["price"] * quantity
 
                     discount = 0
                     code = request.session.get(COUPON_SESSION_KEY)
@@ -226,6 +261,8 @@ def checkout(request):
                         error = "Mã giảm giá không tồn tại."
                         if applied:
                             discount, error = applied.apply_to(grand_total)
+                            if not error and _coupon_used(request.user, applied.code):
+                                error = USED_MSG
                         if error:
                             raise CouponError(error)
                         applied.used_count += 1

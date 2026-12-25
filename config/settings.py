@@ -87,13 +87,14 @@ DATABASES = {
         'NAME': os.environ.get('DB_NAME', 'banhngot'),
         'USER': os.environ.get('DB_USER', 'banhngot_user'),
         'PASSWORD': os.environ.get('DB_PASSWORD', 'Banhngot@123'),
-        'HOST': os.environ.get('DB_HOST', '127.0.0.1'),
+        'HOST': os.environ.get('DB_HOST', 'localhost'),
         'PORT': os.environ.get('DB_PORT', '3306'),
         'OPTIONS': {
             'charset': 'utf8mb4',
         },
     }
 }
+# lưu sản phâm / danh mục 
 
 
 # Password validation

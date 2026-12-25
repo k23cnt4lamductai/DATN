@@ -32,7 +32,7 @@ NEXT_STEPS = {
 class OrderItemInline(admin.TabularInline):
     model = OrderItem
     extra = 0
-    fields = ("product", "product_name", "price", "quantity")
+    fields = ("product", "options", "price", "quantity")
 
 
 @admin.register(Order)

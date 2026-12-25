@@ -150,6 +150,8 @@ class OrderItem(models.Model):
         null=True, blank=True, related_name="order_items", verbose_name="Sản phẩm",
     )
     product_name = models.CharField("Tên bánh", max_length=200)
+    options = models.CharField("Hình dạng / cỡ", max_length=100, blank=True, default="",
+                               help_text="Ví dụ: Tròn · 16 cm. Để trống nếu bánh không có tùy chọn.")
     price = models.DecimalField("Đơn giá (VNĐ)", max_digits=10, decimal_places=0)
     quantity = models.PositiveIntegerField("Số lượng", default=1)
 
@@ -161,6 +163,11 @@ class OrderItem(models.Model):
     def subtotal(self):
         return self.price * self.quantity
 
+    @property
+    def display_name(self):
+        """Tên bánh kèm hình dạng / cỡ, ví dụ "Bánh kem dâu tây (Tròn · 16 cm)"."""
+        return f"{self.product_name} ({self.options})" if self.options else self.product_name
+
     def save(self, *args, **kwargs):
         if self.product_id:
             if not self.product_name:
@@ -170,7 +177,7 @@ class OrderItem(models.Model):
         super().save(*args, **kwargs)
 
     def __str__(self):
-        return f"{self.product_name} x {self.quantity}"
+        return f"{self.display_name} x {self.quantity}"
 
 
 def _money(value):

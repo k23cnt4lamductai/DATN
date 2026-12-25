@@ -29,9 +29,11 @@
             {% if p.sold %}<span class="sold-count">· Đã bán {{ p.sold }}</span>{% endif %}
         </div>
         {% if p.description %}<p class="desc">{{ p.description }}</p>{% endif %}
-        <div class="price">{{ p.price|vnd }}</div>
+        <div class="price">{% if p.sizes.all %}Từ {% endif %}{{ p.min_price|vnd }}</div>
 
-        {% if p.stock > 0 %}
+        {% if p.stock > 0 and p.has_options %}
+            <a class="btn btn-block" href="{{ p.get_absolute_url }}">Thêm vào giỏ</a>
+        {% elif p.stock > 0 %}
             <form method="post" action="{% url 'orders:cart_add' p.id %}">
                 {% csrf_token %}
                 <input type="hidden" name="quantity" value="1">

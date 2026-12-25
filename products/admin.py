@@ -6,13 +6,13 @@ from django.db.models import Avg, Count, F, Q
 from django.template.response import TemplateResponse
 from django.utils.html import format_html
 
-from .admin_forms import DiscountForm, RestockForm
+from .admin_forms import DiscountForm, ProductAdminForm, RestockForm
 from .constants import LOW_STOCK
-from .models import Category, Ingredient, Product, ProductIngredient, Review
+from .models import Category, Ingredient, Product, ProductIngredient, ProductSize, Review
 from .pricing import calc_new_price
 
 
-@admin.register(Category)
+@admin.register(Category) # Thêm danh mục Bước 1 
 class CategoryAdmin(admin.ModelAdmin):
     list_display = ("name", "so_banh")
     fields = ("name",)
@@ -25,6 +25,7 @@ class CategoryAdmin(admin.ModelAdmin):
         return obj._n
 
 
+#  Lọc sản phẩm theo tình trạng tồn kho
 class StockFilter(admin.SimpleListFilter):
     title = "Tồn kho"
     parameter_name = "kho"
@@ -51,31 +52,50 @@ class IngredientAdmin(admin.ModelAdmin):
     list_display = ("name", "unit", "is_allergen", "note")
     list_editable = ("is_allergen",)
     list_filter = ("is_allergen", "unit")
-    search_fields = ("name",)
+    search_fields = ("name",) # Tìm kiếm theo tên bánh
 
-
+# UC15 - Khai báo thành phần và nguyên liệu của bánh
 class ProductIngredientInline(admin.TabularInline):
     model = ProductIngredient
     extra = 1
     autocomplete_fields = ("ingredient",)
 
+# UC15 - Khai báo kích thước và giá theo cỡ bánh
+class ProductSizeInline(admin.TabularInline):
+    model = ProductSize
+    extra = 0
 
+# UC15 - Lớp chính quản lý sản phẩm 
 @admin.register(Product)
 class ProductAdmin(admin.ModelAdmin):
-    inlines = [ProductIngredientInline]
-    list_display = ("thumb", "name", "category", "price", "stock", "stock_badge", "is_available", "rating_info")
-    list_display_links = ("thumb", "name")
-    list_editable = ("price", "stock", "is_available")   # sửa nhanh ngay trên danh sách
-    list_filter = ("category", "is_available", StockFilter)
+    form = ProductAdminForm
+    inlines = [ProductSizeInline, ProductIngredientInline]
+
+    list_display = ("thumb", "name", "category", "price", "stock", "stock_badge", "is_available", "rating_info") # Hiển thị danh sách sản phẩm
+
+    list_display_links = ("thumb", "name") # Liên kết đến trang chi tiết chỉnh sửa
+
+    list_editable = ("price", "stock", "is_available")  # sửa nhanh ngay trên danh sách
+
+    list_filter = ("category", "is_available", StockFilter) # Lọc sản phẩm
+    
     search_fields = ("name",)
-    list_per_page = 20
+    list_per_page = 20 # Hiển thị 20 sản phẩm mỗi trang
     readonly_fields = ("image_preview",)
+
     fieldsets = (
         ("Thông tin bán hàng", {"fields": (("category", "name"), ("price", "stock"), "is_available")}),
         ("Mô tả và hình ảnh", {"fields": ("description", "image", "image_preview")}),
+        ("Hình dạng và cỡ (chỉ cho bánh không cố định, ví dụ bánh kem)", {
+            "fields": ("shapes",),
+            "description": "Khai báo hình dạng ở đây. Các cỡ (cm) và giá từng cỡ thêm ở bảng “Cỡ bánh” nằm ở cuối trang, "
+                           "ngay dưới phần Thông tin sản phẩm. Để trống cả hai thì bánh bán như bình thường. "
+                           "Nếu có cỡ, giá ở trên nên đặt bằng giá cỡ nhỏ nhất.",
+        }),
         ("Thông tin sản phẩm", {"fields": (("weight", "shelf_life"), "storage")}),
-    )
-    actions = ["act_hide", "act_show", "act_price", "act_restock"]
+    ) # UC15 - Phân nhóm các trường nhập liệu khi thêm và sửa sản phẩm
+
+    actions = ["act_hide", "act_show", "act_price", "act_restock"] # Các thao tác quản lý sản phẩm hàng loạt
 
     def get_queryset(self, request):
         visible = Q(reviews__is_visible=True)
@@ -144,18 +164,21 @@ class ProductAdmin(admin.ModelAdmin):
             "cancel_url": request.get_full_path(),
         })
 
+    # UC15 - Ngừng bán sản phẩm
     @admin.action(description="Ẩn khỏi cửa hàng")
     def act_hide(self, request, queryset):
         n = Product.objects.filter(pk__in=self._ids(queryset)).update(is_available=False)
         self.message_user(request, f"Đã ẩn {n} sản phẩm khỏi cửa hàng.", "success")
 
+    # UC15 - Mở bán lại sản phẩm
     @admin.action(description="Hiện lên cửa hàng")
     def act_show(self, request, queryset):
         n = Product.objects.filter(pk__in=self._ids(queryset)).update(is_available=True)
         self.message_user(request, f"Đã hiện {n} sản phẩm lên cửa hàng.", "success")
 
-    @admin.action(description="Giảm / tăng giá theo %%…")
+    @admin.action(description="Giảm / tăng giá theo %%…") # Tăng hoặc giảm giá sản phẩm hàng loạt theo phần trăm
     def act_price(self, request, queryset):
+
         if "apply" in request.POST:
             form = DiscountForm(request.POST)
             if form.is_valid():
@@ -178,13 +201,13 @@ class ProductAdmin(admin.ModelAdmin):
             "Hãy kiểm tra danh sách bên dưới trước khi áp dụng.",
         )
 
-    @admin.action(description="Nhập thêm hàng (cộng vào tồn kho)…")
+    @admin.action(description="Nhập thêm hàng (cộng vào tồn kho)…") # Nhập thêm hàng và cập nhật số lượng tồn kho
     def act_restock(self, request, queryset):
         if "apply" in request.POST:
             form = RestockForm(request.POST)
             if form.is_valid():
                 qty = form.cleaned_data["quantity"]
-                n = Product.objects.filter(pk__in=self._ids(queryset)).update(stock=F("stock") + qty)
+                n = Product.objects.filter(pk__in=self._ids(queryset)).update(stock=F("stock") + qty) # Cộng số lượng nhập vào tồn kho hiện tại
                 self.message_user(request, f"Đã nhập thêm {qty} vào tồn kho của {n} sản phẩm.", "success")
                 return None
         else:

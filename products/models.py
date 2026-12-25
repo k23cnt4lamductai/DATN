@@ -4,6 +4,8 @@ from django.db import models
 from django.urls import reverse
 from content.utils import unique_slug
 
+from .constants import SHAPES
+
 
 class Category(models.Model):
     name = models.CharField("Tên danh mục", max_length=100, unique=True)
@@ -23,40 +25,67 @@ class Category(models.Model):
         return self.name
 
 
-class Product(models.Model):
+class Product(models.Model): # UC15 - Model lưu trữ thông tin sản phẩm
+
     category = models.ForeignKey(
         Category, on_delete=models.CASCADE,
         related_name="products", verbose_name="Danh mục",
-    )
+    )# Quan hệ nhiều - một giữa sản phẩm và danh mục
+
     name = models.CharField("Tên bánh", max_length=200)
     slug = models.SlugField(max_length=220, unique=True, blank=True)
     description = models.TextField("Mô tả", blank=True)
     price = models.DecimalField("Giá (VNĐ)", max_digits=10, decimal_places=0)
     image = models.ImageField("Hình ảnh", upload_to="products/", blank=True)
-    stock = models.PositiveIntegerField("Số lượng tồn", default=0)
+    stock = models.PositiveIntegerField("Số lượng tồn", default=0) # Lưu số lượng tồn kho không âm
     weight = models.CharField("Trọng lượng", max_length=50, blank=True, help_text="Ví dụ: 75g")
     shelf_life = models.CharField("Hạn sử dụng", max_length=80, blank=True, help_text="Ví dụ: 03 ngày")
     storage = models.CharField("Bảo quản", max_length=150, blank=True, help_text="Ví dụ: Nhiệt độ điều hoà")
-    is_available = models.BooleanField("Đang bán", default=True)
+    shapes = models.CharField(
+        "Hình dạng cho khách chọn", max_length=120, blank=True,
+        help_text="Tròn hoặc Vuông. Để trống nếu bánh có hình cố định.",
+    )
+    is_available = models.BooleanField("Đang bán", default=True) # Trạng thái đang bán hoặc ngừng bán
+
     ingredients = models.ManyToManyField(
         "Ingredient", through="ProductIngredient",
         related_name="products", verbose_name="Thành phần", blank=True,
-    )
+    ) # Quan hệ nhiều - nhiều giữa sản phẩm và nguyên liệu
+
+
     created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
+    updated_at = models.DateTimeField(auto_now=True) 
+
 
     class Meta:
         verbose_name = "Sản phẩm"
         verbose_name_plural = "Sản phẩm"
         ordering = ["-created_at"]
 
+
+    # UC15 - Tự động tạo slug nếu chưa có và lưu sản phẩm
     def save(self, *args, **kwargs):
         if not self.slug:
             self.slug = unique_slug(Product, self.name, instance=self, max_length=200, fallback="banh")
         super().save(*args, **kwargs)
 
+
     def get_absolute_url(self):
         return reverse("products:detail", args=[self.slug])
+
+    @property
+    def shape_list(self):
+        return [x.strip() for x in self.shapes.split(",") if x.strip() in SHAPES]
+
+    @property
+    def has_options(self):
+        """Bánh cho khách chọn hình dạng / cỡ (ngược lại thêm thẳng vào giỏ được)."""
+        return bool(self.shape_list) or bool(self.sizes.all())
+
+    @property
+    def min_price(self):
+        """Giá thấp nhất (cỡ nhỏ nhất nếu bánh có nhiều cỡ) - hiện ở thẻ bánh."""
+        return min((s.price for s in self.sizes.all()), default=self.price)
 
     def _ordered_ingredients(self):
         """Thành phần xếp theo định lượng giảm dần (đúng quy ước ghi nhãn); chưa có định lượng thì xếp cuối."""
@@ -79,6 +108,36 @@ class Product(models.Model):
 
     def __str__(self):
         return self.name
+
+
+class ProductSize(models.Model): # Lưu kích thước và giá bán theo từng cỡ bánh
+    """Một cỡ bánh (đường kính / cạnh, cm) và giá riêng của cỡ đó."""
+
+    product = models.ForeignKey(
+        Product, on_delete=models.CASCADE,
+        related_name="sizes", verbose_name="Sản phẩm",
+    )
+    size_cm = models.PositiveSmallIntegerField("Cỡ (cm)")
+    price = models.DecimalField("Giá của cỡ này (VNĐ)", max_digits=10, decimal_places=0)
+
+    class Meta:
+        verbose_name = "Cỡ bánh"
+        verbose_name_plural = "Cỡ bánh"
+        ordering = ["size_cm"]
+
+        constraints = [
+            models.UniqueConstraint
+            (fields=["product", "size_cm"],
+             name="unique_size_per_product"
+              ),
+        ] # Không cho phép trùng kích thước trong cùng một sản phẩm
+
+    @property
+    def label(self):
+        return f"{self.size_cm} cm"
+
+    def __str__(self):
+        return f"{self.product} - {self.label}"
 
 
 class Review(models.Model):
@@ -137,7 +196,7 @@ class Ingredient(models.Model):
         return self.name
 
 
-class ProductIngredient(models.Model):
+class ProductIngredient(models.Model): # Bảng trung gian liên kết sản phẩm với nguyên liệu
     """Một bánh dùng những thành phần nào, mỗi loại bao nhiêu."""
 
     product = models.ForeignKey(
@@ -153,9 +212,13 @@ class ProductIngredient(models.Model):
     class Meta:
         verbose_name = "Thành phần của bánh"
         verbose_name_plural = "Thành phần của bánh"
+
         constraints = [
-            models.UniqueConstraint(fields=["product", "ingredient"], name="unique_ingredient_per_product"),
-        ]
+            models.UniqueConstraint(
+                fields=["product", "ingredient"],
+                 name="unique_ingredient_per_product"
+                 ),
+        ]# Không cho phép trùng nguyên liệu trong cùng một sản phẩm
 
     def __str__(self):
         return f"{self.product} - {self.ingredient}"

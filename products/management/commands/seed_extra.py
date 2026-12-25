@@ -5,7 +5,7 @@ from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand
 from django.db import transaction
 
-from products.models import Ingredient, Product, ProductIngredient
+from products.models import Ingredient, Product, ProductIngredient, ProductSize
 from stores.models import Branch
 
 U = Ingredient.Unit
@@ -35,6 +35,8 @@ INGREDIENTS = [
 ]
 
 # tên bánh -> [(thành phần, định lượng cho 1 bánh / 1 phần)]
+CUSTOM_SHAPE_CAKES = ["Bánh kem dâu tây", "Bánh kem socola", "Bánh kem xoài", "Bánh kem tiramisu"]
+
 RECIPES = {
     "Bánh kem dâu tây": [("Bột mì", 120), ("Trứng gà", 4), ("Đường", 100), ("Sữa tươi", 60),
                          ("Kem tươi (whipping cream)", 300), ("Dâu tây", 250), ("Vani", 1)],
@@ -80,6 +82,14 @@ DEMO_PASSWORD = "Taibakery@123"
 
 # (username, họ tên, email)
 USERS = [
+    # 7 khách mẫu khach01 … khach07: seed_vip nâng khach01 … khach05 lần lượt lên VIP 1 … VIP 5
+    ("khach01", "Nguyễn Văn An", "khach01@example.com"),
+    ("khach02", "Trần Thị Bình", "khach02@example.com"),
+    ("khach03", "Lê Minh Hoàng", "khach03@example.com"),
+    ("khach04", "Phạm Thu Hà", "khach04@example.com"),
+    ("khach05", "Đỗ Quốc Bảo", "khach05@example.com"),
+    ("khach06", "Vũ Ngọc Mai", "khach06@example.com"),
+    ("khach07", "Hoàng Đức Long", "khach07@example.com"),
     ("nguyenminhanh", "Nguyễn Minh Anh", "minhanh@example.com"),
     ("tranquanghuy", "Trần Quang Huy", "quanghuy@example.com"),
     ("lethuhang", "Lê Thu Hằng", "thuhang@example.com"),
@@ -115,6 +125,17 @@ class Command(BaseCommand):
                 _, new = ProductIngredient.objects.get_or_create(
                     product=product, ingredient=ing[ing_name], defaults={"quantity": Decimal(qty)})
                 n_link += new
+
+        # Chỉ bánh kem nguyên cái mới cho chọn hình dạng và cỡ (giá cỡ nhỏ = giá hiện tại, cỡ lớn hơn đắt hơn).
+        # Bánh bán theo miếng hoặc hình cố định thì không.
+        for product in Product.objects.filter(name__in=CUSTOM_SHAPE_CAKES, sizes__isnull=True):
+            if not product.shapes:
+                product.shapes = "Tròn, Vuông"
+                product.save(update_fields=["shapes", "updated_at"])
+            for size_cm, factor in ((16, 100), (20, 130), (24, 170)):
+                ProductSize.objects.create(
+                    product=product, size_cm=size_cm,
+                    price=(product.price * factor / 100 / 1000).quantize(Decimal(1)) * 1000)
 
         n_br = 0
         for name, addr, district, phone, opens, closes in BRANCHES:

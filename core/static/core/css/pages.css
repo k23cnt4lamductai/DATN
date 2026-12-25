@@ -35,6 +35,14 @@
 .qty:focus { outline: none; border-color: var(--accent); }
 .buy-actions { display: flex; gap: 12px; margin-top: 16px; flex-wrap: wrap; }
 .buy-actions .btn { flex: 1 1 180px; padding: 14px 20px; }
+.opt-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; }
+.opt-title { width: 100%; font-size: .9rem; font-weight: 600; }
+.opt-chip { margin: 0 !important; cursor: pointer; }
+.opt-chip input { position: absolute; opacity: 0; pointer-events: none; }
+.opt-chip span { display: inline-block; padding: 8px 14px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); font-size: .9rem; font-weight: 500; }
+.opt-chip input:disabled + span { opacity: .45; cursor: not-allowed; }
+.opt-chip input:checked + span { border-color: var(--accent); background: var(--accent-soft); color: var(--brown); font-weight: 600; }
+.opt-chip input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
 .qty-stepper { display: inline-flex; align-items: stretch; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; background: var(--surface); }
 .qty-stepper button { width: 38px; border: none; background: var(--accent-soft); color: var(--brown); font-size: 1.1rem; cursor: pointer; }
 .qty-stepper button:hover { background: var(--accent); color: #fff; }

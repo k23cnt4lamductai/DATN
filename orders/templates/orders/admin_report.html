@@ -130,7 +130,7 @@
                         <tbody>
                             {% for it in o.items.all %}
                                 <tr>
-                                    <td>{{ it.product_name }}</td>
+                                    <td>{{ it.display_name }}</td>
                                     <td class="num">{{ it.price|vnd }}</td>
                                     <td class="num">{{ it.quantity }}</td>
                                     <td class="num">{{ it.subtotal|vnd }}</td>

@@ -46,8 +46,8 @@ SHOP_INFO = {
     "bank": {
         "bank_id": "VCB",
         "bank_name": "Vietcombank",
-        "account_no": "0123456789",
-        "account_name": "TAI BAKERY",
+        "account_no": "1031371376",
+        "account_name": "LAM DUC TAI",
     },
     "promos": [
         {"icon": "🎂", "title": "Bánh làm mới mỗi ngày", "text": "Làm thủ công, không để bánh tồn lâu.", "link": "/#san-pham"},

@@ -64,25 +64,27 @@ def _ordering(sort):
     return ["-created_at", "-pk"]
 
 
-def home(request):
+def home(request): # UC03 - Xem, tìm kiếm và lọc danh sách bánh - hàm chính 
     flt = parse_filters(request.GET)
     items = list(request.GET.items())
     base = request.path
     anchor = "#san-pham"
 
-    products = Product.objects.filter(is_available=True).select_related("category")
+    products = Product.objects.filter(is_available=True).select_related("category").prefetch_related("sizes") # Xử lý danh sách và tìm kiếm sản phẩm.
     if flt["category"]:
-        products = products.filter(category__slug=flt["category"])
+        products = products.filter(category__slug=flt["category"]) # Lọc theo danh mục:
     if flt["q"]:
-        products = products.filter(name__icontains=flt["q"])
+        products = products.filter(name__icontains=flt["q"]) # Tìm kiếm theo tên bánh
     if flt["min_price"] is not None:
-        products = products.filter(price__gte=flt["min_price"])
-    if flt["max_price"] is not None:
-        products = products.filter(price__lte=flt["max_price"])
-    products = with_sold(with_ratings(products)).order_by(*_ordering(flt["sort"]))
+        products = products.filter(price__gte=flt["min_price"]) # Lọc theo khoảng giá
+    if flt["max_price"] is not None: 
+        products = products.filter(price__lte=flt["max_price"]) # Lọc theo khoảng giá
+    products = with_sold(with_ratings(products)).order_by(*_ordering(flt["sort"])) # Thống kê lượt bán, đánh giá và sắp xếp bánh
+
 
     paginator = Paginator(products, PAGE_SIZE)
-    page_obj = paginator.get_page(request.GET.get("page"))
+    page_obj = paginator.get_page(request.GET.get("page")) # Phân trang danh sách sản phẩm
+
 
     # Liên kết giữ nguyên các bộ lọc khác khi đổi danh mục / đổi trang
     category_links = [
@@ -118,7 +120,7 @@ def home(request):
     )
     bestsellers, newest, testimonials = [], [], []
     if show_highlights:
-        shelf = with_sold(with_ratings(Product.objects.filter(is_available=True).select_related("category")))
+        shelf = with_sold(with_ratings(Product.objects.filter(is_available=True).select_related("category").prefetch_related("sizes")))
         bestsellers = list(shelf.filter(sold__gt=0).order_by("-sold", "-created_at")[:8])
         newest = list(shelf.order_by("-created_at", "-pk")[:8])
         # "Khách hàng nói gì": đánh giá 4-5 sao có nhận xét, lấy sẵn từ bảng Review
@@ -154,15 +156,16 @@ def home(request):
     })
 
 
-def detail(request, slug):
+def detail(request, slug): # UC03 - Xem chi tiết sản phẩm
     product = get_object_or_404(
-        with_ratings(Product.objects.select_related("category")),
-        slug=slug, is_available=True,
-    )
+        with_ratings(Product.objects.select_related("category").prefetch_related("sizes")),
+        slug=slug, 
+        is_available=True,
+    ) # Xem chi tiết sản phẩm
     related = with_ratings(
         Product.objects.filter(category=product.category, is_available=True)
         .exclude(pk=product.pk)
-        .select_related("category")
+        .select_related("category").prefetch_related("sizes")
     )[:4]
 
     # ----- Đánh giá -----
@@ -265,7 +268,7 @@ def wishlist_toggle(request, product_id):
 def wishlist(request):
     ids = Wishlist.objects.filter(user=request.user).values_list("product_id", flat=True)
     products = (
-        with_sold(with_ratings(Product.objects.filter(pk__in=ids, is_available=True).select_related("category")))
+        with_sold(with_ratings(Product.objects.filter(pk__in=ids, is_available=True).select_related("category").prefetch_related("sizes")))
         .order_by("-created_at")
     )
     return render(request, "products/wishlist.html", {"products": products})

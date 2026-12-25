@@ -22,6 +22,7 @@
         </div>
 
         <div class="detail-info">
+            {% with sizes=product.sizes.all %}
             <span class="cat-name">{{ product.category.name }}</span>
             <h1>{{ product.name }}</h1>
             <a class="rating-line rating-link" href="#reviews">
@@ -32,7 +33,7 @@
                     <span class="muted">Chưa có đánh giá</span>
                 {% endif %}
             </a>
-            <div class="detail-price">{{ product.price|vnd }}</div>
+            <div class="detail-price" id="detail-price">{% if sizes %}{{ sizes.0.price|vnd }}{% else %}{{ product.price|vnd }}{% endif %}</div>
 
             {% if product.stock > 0 %}
                 <p class="stock ok">Còn hàng ({{ product.stock }} sản phẩm)</p>
@@ -48,6 +49,22 @@
                 <form method="post" action="{% url 'orders:cart_add' product.id %}" class="buy-form">
                     {% csrf_token %}
                     <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                    {% if product.shape_list %}
+                        <div class="opt-group" role="radiogroup" aria-label="Hình dạng">
+                            <span class="opt-title">Hình dạng</span>
+                            {% for sh in product.shape_list %}
+                                <label class="opt-chip"><input type="radio" name="shape" value="{{ sh }}" required {% if forloop.first %}checked{% endif %}><span>{{ sh }}</span></label>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                    {% if sizes %}
+                        <div class="opt-group" role="radiogroup" aria-label="Cỡ bánh">
+                            <span class="opt-title">Cỡ bánh</span>
+                            {% for s in sizes %}
+                                <label class="opt-chip"><input type="radio" name="size" value="{{ s.id }}" data-price="{{ s.price|vnd }}" required {% if forloop.first %}checked{% endif %}><span>{{ s.label }} · {{ s.price|vnd }}</span></label>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
                     <label for="qty">Số lượng</label>
                     <div class="qty-stepper">
                         <button type="button" data-step="-1" aria-label="Giảm">−</button>
@@ -91,6 +108,7 @@
                 </table>
             </div>
             {% endif %}
+            {% endwith %}
             {% endwith %}
         </div>
     </section>

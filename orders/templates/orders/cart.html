@@ -30,14 +30,15 @@
                                                 <img src="{{ item.product.image.url }}" alt="{{ item.product.name }}">
                                             {% else %}🍰{% endif %}
                                         </span>
-                                        <span>{{ item.product.name }}</span>
+                                        <span>{{ item.product.name }}{% if item.options %}<br><small class="muted">{{ item.options }}</small>{% endif %}</span>
                                     </a>
                                 </td>
-                                <td>{{ item.product.price|vnd }}</td>
+                                <td>{{ item.price|vnd }}</td>
                                 <td>
                                     <form class="qty-form" method="post"
-                                          action="{% url 'orders:cart_update' item.product.id %}">
+                                          action="{% url 'orders:cart_update' %}">
                                         {% csrf_token %}
+                                        <input type="hidden" name="line" value="{{ item.key }}">
                                         <input class="qty" type="number" name="quantity"
                                                value="{{ item.quantity }}" min="1" max="{{ item.product.stock }}">
                                         <button class="btn btn-small btn-outline" type="submit">Cập nhật</button>
@@ -45,8 +46,9 @@
                                 </td>
                                 <td class="strong">{{ item.subtotal|vnd }}</td>
                                 <td>
-                                    <form method="post" action="{% url 'orders:cart_remove' item.product.id %}">
+                                    <form method="post" action="{% url 'orders:cart_remove' %}">
                                         {% csrf_token %}
+                                        <input type="hidden" name="line" value="{{ item.key }}">
                                         <button class="link-danger" type="submit">Xóa</button>
                                     </form>
                                 </td>

@@ -110,6 +110,14 @@
         });
     }
 
+    /* ---------- Chọn cỡ bánh -> đổi giá hiển thị ---------- */
+    function initSizePrice() {
+        var price = document.getElementById("detail-price");
+        document.querySelectorAll(".buy-form input[name=size]").forEach(function (radio) {
+            radio.addEventListener("change", function () { if (price) { price.textContent = radio.dataset.price; } });
+        });
+    }
+
     /* ---------- Ảnh bánh bị hỏng / mất file -> hiện biểu tượng 🍰 thay vì chữ thay thế ---------- */
     function initBrokenImages() {
         function fallback(img) {
@@ -132,6 +140,7 @@
         initSearch();
         initToTop();
         initQty();
+        initSizePrice();
     }
 
     if (document.readyState === "loading") {
